@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<title>Coalescence — a binary black hole merger</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Real-time visualisation of two merging black holes"></canvas>
+<svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+
+<div id="ui">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orbit" aria-hidden="true"><i></i><i></i></div>
+      <div class="brand-text">
+        <h1>COALESCENCE</h1>
+        <p>two black holes, one spacetime</p>
+      </div>
+    </div>
+    <nav class="actions" aria-label="Main">
+      <button id="btnTour" class="btn btn-accent"><span class="dot"></span><span>Guided tour</span></button>
+      <button id="btnLabels" class="btn" aria-pressed="true">Labels</button>
+      <button id="btnSound" class="btn" aria-pressed="false" title="Sonify the simulated frequency and envelope">Sound</button>
+      <button id="btnPanel" class="btn" aria-expanded="false">Controls</button>
+    </nav>
+  </header>
+
+  <section id="tour" class="tour hidden" aria-live="polite">
+    <div class="tour-meta">
+      <span id="tourNum">01 / 07</span>
+      <span id="tourKicker">THE BINARY</span>
+    </div>
+    <h2 id="tourTitle">A dance written in gravity</h2>
+    <p id="tourBody"></p>
+    <div id="tourHint" class="tour-hint"></div>
+    <div class="tour-nav">
+      <button id="tourPrev" class="tbtn" aria-label="Previous chapter">←</button>
+      <div id="tourDots" class="dots" role="tablist"></div>
+      <button id="tourNext" class="tbtn tbtn-next" aria-label="Next chapter">Next <span>→</span></button>
+    </div>
+  </section>
+
+  <section class="metrics" id="metrics" aria-label="Live physics">
+    <div class="metric">
+      <span>separation</span>
+      <b><em id="mSep">—</em><small>km</small></b>
+    </div>
+    <div class="metric">
+      <span>orbital freq.</span>
+      <b><em id="mOrb">—</em><small>Hz</small></b>
+    </div>
+    <div class="metric">
+      <span>GW frequency</span>
+      <b><em id="mFreq">13</em><small>Hz</small></b>
+    </div>
+    <div class="metric">
+      <span>time to cutoff</span>
+      <b><em id="mTime">—</em><small>s</small></b>
+    </div>
+    <div class="metric metric-slow">
+      <span>playback</span>
+      <b><em id="mSlow">×13</em><small id="mSlowNote">slow motion</small></b>
+    </div>
+  </section>
+
+  <section class="wavepanel" id="wavePanel" aria-label="Normalized simulated strain versus physical time">
+    <div class="wave-head">
+      <div class="wave-title">Normalized simulated strain (dimensionless)</div>
+      <div class="wave-mode" id="waveMode">APPROXIMATE INSPIRAL</div>
+    </div>
+    <div class="wave-body">
+      <div class="polar">
+        <canvas id="ring" width="150" height="150"></canvas>
+        <div class="polar-cap">test-mass ring<br><span>strain exaggerated</span></div>
+      </div>
+      <div class="wave-plot">
+        <canvas id="wave" width="1000" height="220" role="img" aria-label="Normalized simulated strain versus physical time from simulation start"></canvas>
+        <div class="wave-labels">Physical time since start (s)</div>
+      </div>
+    </div>
+    <div class="wave-foot">
+      <span>Physical time <span id="waveNow">0.000 s</span></span>
+      <span class="wave-fact" id="waveFact">Shading marks strong-field extrapolation</span>
+    </div>
+  </section>
+
+  <div id="hint" class="hint">drag to orbit · scroll to zoom · space to pause</div>
+
+  <aside id="panel" class="panel" aria-label="Controls">
+    <div class="panel-head">
+      <span>CONTROLS</span>
+      <button id="panelClose" aria-label="Close controls">×</button>
+    </div>
+    <div class="panel-scroll">
+      <div class="group">
+        <div class="group-title">SIMULATION</div>
+        <div class="row row-btns">
+          <button id="btnPlay" class="btn btn-wide">Pause</button>
+          <button id="btnRestart" class="btn">Restart</button>
+        </div>
+        <label class="slider">
+          <div class="slider-top"><span>Playback speed</span><output id="speedOut">1.00×</output></div>
+          <input id="speed" type="range" min="0.2" max="2.2" step="0.05" value="1">
+        </label>
+        <label class="slider">
+          <div class="slider-top"><span>Mass ratio <em>m₁ / m₂</em></span><output id="qOut">1.24</output></div>
+          <input id="q" type="range" min="1" max="4" step="0.01" value="1.24">
+        </label>
+        <div class="tiny" id="massOut">36.0 + 29.0 M☉ · total 65 M☉</div>
+        <button id="btnExport" class="btn btn-wide btn-quiet">Export CSV</button>
+      </div>
+
+      <div class="group">
+        <div class="group-title">SHOW</div>
+        <label class="switch"><span>Approximate lensing</span><input id="tLens" type="checkbox" checked><i></i></label>
+        <label class="switch"><span>Physics labels</span><input id="tLabels" type="checkbox" checked><i></i></label>
+        <label class="switch"><span>Illustrative ripples</span><input id="tRipples" type="checkbox"><i></i></label>
+        <label class="switch"><span>Orbit path</span><input id="tOrbit" type="checkbox"><i></i></label>
+        <label class="switch"><span>Cinematic camera</span><input id="tAuto" type="checkbox" checked><i></i></label>
+      </div>
+
+      <div class="group">
+        <div class="group-title">QUALITY</div>
+        <div class="seg" id="quality">
+          <button data-q="auto" class="on">Auto</button>
+          <button data-q="balanced">Balanced</button>
+          <button data-q="high">High</button>
+        </div>
+        <div class="perf">
+          <span><em id="fps">—</em> fps</span>
+          <span><em id="res">—</em> render</span>
+          <span><em id="gpu">—</em></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">THE PHYSICS</div>
+        <p class="small">A GW150914-inspired binary. The animation uses Newtonian orbital dynamics, quadrupole radiation reaction and approximate ray bending.</p>
+        <button id="btnNotes" class="btn btn-wide btn-quiet">Read the physics notes</button>
+      </div>
+      <div class="foot">drag to orbit · scroll to zoom · <kbd>space</kbd> pause · <kbd>R</kbd> restart · <kbd>H</kbd> hide UI</div>
+    </div>
+  </aside>
+
+  <button type="button" id="hint2" class="hint2 hidden"></button>
+
+  <div id="loading" class="loading">
+    <div class="loading-inner">
+      <div class="loading-mark"><i></i><i></i></div>
+      <div class="loading-title">COALESCENCE</div>
+      <div class="loading-status" id="loadingStatus">curving spacetime…</div>
+      <div class="loading-bar"><i></i></div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="modalClose" class="modal-close" aria-label="Close">×</button>
+      <div class="modal-kicker">NOTES ON THE MODEL</div>
+      <h2 id="modalTitle">What you are seeing — and what is approximated</h2>
+      <div class="modal-cols">
+        <div>
+          <h3>Light &amp; shadow</h3>
+          <p>The ray tracer approximates light bending near both holes. For an isolated Schwarzschild hole, the apparent shadow radius is about 2.6&nbsp;R<sub>s</sub> and the photon sphere lies at 1.5&nbsp;R<sub>s</sub>. The bright ring shows lensed light from the illustrative disc.</p>
+          <h3>Accretion disc</h3>
+          <p>The illustrative discs make the bending of light visible. The shader approximates Doppler beaming and gravitational redshift.</p>
+          <h3>Inspiral</h3>
+          <p>The separation follows Peters’ circular quadrupole formula. As the holes approach each other, the weak-field and slow-motion assumptions break down. Shading marks the extrapolation below three total Schwarzschild radii. At one total Schwarzschild radius the animation switches to the remnant.</p>
+        </div>
+        <div>
+          <h3>Waves</h3>
+          <p>The normalized simulated strain has a 1/a inspiral envelope and oscillates at twice the orbital frequency. The illustrative ringdown matches strain and slope at the cutoff using a single damped sinusoid. Its frequency and damping are chosen model parameters. The CSV contains synthetic data in model time.</p>
+          <h3>Time</h3>
+          <p>The waveform and CSV use physical seconds since the simulation began. Playback slows the motion for viewing. The playback multiplier does not affect the exported samples.</p>
+          <h3>Numbers</h3>
+          <p>The default masses of about 36 and 29&nbsp;M<sub>☉</sub> are inspired by GW150914. The remnant parameters are illustrative estimates. Real LIGO strain is a separate measurement.</p>
+        </div>
+      </div>
+      <div class="modal-foot">The two-centre ray-bending approximation is designed for real-time rendering. A physical plunge and merger require a relativistic waveform model.</div>
+    </div>
+  </div>
+
+  <div id="error" class="error hidden"></div>
+</div>
+
+<script src="js/physics.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/shader.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/viz.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

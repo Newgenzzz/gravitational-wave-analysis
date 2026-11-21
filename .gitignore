@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# JavaScript
+node_modules/
+
+# Snakemake
+.snakemake/
+
+# Generated scientific outputs
+data/processed/
+results/figures/
+results/tables/
+
+# LaTeX temporary files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Editors
+.vscode/
+.idea/
+
+# Private configuration
+.env
+.env.*
+
+# Operating system files
+.DS_Store
+Thumbs.db
