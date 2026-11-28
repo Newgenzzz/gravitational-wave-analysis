@@ -31,7 +31,7 @@ def plot_simulation(df, metadata, output_path):
     plt.savefig(output_path, dpi=200)
 
 if __name__=="__main__":
-    df, metadata=load_simulation("coalescence_export.csv")
+    df, metadata=load_simulation("data/coalescence_export.csv")
     print(df.shape)
     print(metadata["m1_solar"])
 
@@ -41,8 +41,8 @@ if __name__=="__main__":
 
     print(get_inspiral(df).shape)
 
-    plot_simulation(df, metadata, "simulation_plot.png")
-    plt.show()
+    plot_simulation(df, metadata, "results/figures/simulation_plot.png")
+    plt.close()
 
 
 
