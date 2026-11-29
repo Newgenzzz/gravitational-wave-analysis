@@ -39,6 +39,13 @@ French-Azerbaijani University (UFAZ)
 
 ### GW150914
 
+On September 14, 2015, the LIGO detectors at Hanford and Livingston recorded
+GW150914. The signal rose in frequency from 35 Hz to 250 Hz and reached a peak
+strain of $1.0 \times 10^{-21}$. The two black holes had estimated masses of
+about 36 and 29 solar masses. The merger left a black hole of about 62 solar
+masses and radiated energy equivalent to about three solar masses in
+gravitational waves (Abbott et al., 2016).
+
 ### Hanford (H1)
 
 ### Livingston (L1)
@@ -53,6 +60,19 @@ It is developed using HTML, CSS, JavaScript, and WebGL.
 The simulation serves as an educational visualization of
 the physical processes behind gravitational waves. Its
 synthetic waveform is not real LIGO measurement data.
+
+As the two black holes orbit each other, gravitational waves carry energy away
+from the system. The orbit shrinks and the black holes orbit faster. In the
+simulation's circular inspiral model, the gravitational-wave frequency is
+$f = \frac{1}{\pi}\sqrt{GM/r^3}$, where $G$ is the gravitational constant,
+$M$ is the total mass, and $r$ is the separation. As $r$ decreases, $f$ rises.
+This rising-frequency signal is called a **chirp**.
+
+The **chirp mass** determines how rapidly the frequency rises at a given
+frequency during the inspiral. For black holes of masses $m_1$ and $m_2$,
+the chirp mass is $M_c = (m_1 m_2)^{3/5}/(m_1 + m_2)^{1/5}$.
+In the example simulation export, the masses are 35.98 and 29.02 solar masses,
+giving a chirp mass of about 28.1 solar masses.
 
 ### Requirements
 
@@ -198,6 +218,7 @@ implemented and verified.
 
 ## References
 
+- Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
 - [Gravitational Wave Open Science Center — GW150914](https://gwosc.org/events/GW150914/)
 
 ## AI Use Disclosure
