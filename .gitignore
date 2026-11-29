@@ -10,10 +10,14 @@ node_modules/
 # Snakemake
 .snakemake/
 
+
+# Downloaded raw datasets
+data/raw/*.hdf5
+data/raw/*.part
+
 # Generated scientific outputs
 data/processed/
-results/figures/
-results/tables/
+results/
 
 # LaTeX temporary files
 *.aux
