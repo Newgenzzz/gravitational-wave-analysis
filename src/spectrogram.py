@@ -1,34 +1,21 @@
 from pathlib import Path
 import numpy as np
-import h5py
 from scipy import signal
 import matplotlib.pyplot as plt
 
-FS_DEFAULT = 4096.0
-EVENT_GPS = 1126259462.0
-RECORD_START_GPS = 1126259446.0
+from src.config import load_config
+from src.load_data import load_detector
+from src.signal_filtering import butterworth_bandpass
 
-
-def bandpass_filter(
-    strain: np.ndarray,
-    fs: float = FS_DEFAULT,
-    lowcut: float = 35.0,
-    highcut: float = 350.0,
-    order: int = 4,
-) -> np.ndarray:
-    """Apply zero-phase Butterworth bandpass filter to detector strain."""
-    if fs <= 0:
-        raise ValueError("Sampling rate fs must be positive.")
-    nyq = 0.5 * fs
-    if not (0 < lowcut < highcut < nyq):
-        raise ValueError("Cutoff frequencies must satisfy 0 < lowcut < highcut < fs/2.")
-    sos = signal.butter(order, [lowcut / nyq, highcut / nyq], btype="bandpass", output="sos")
-    return signal.sosfiltfilt(sos, strain)
+DETECTOR_FILENAMES = {
+    "H1": "H-H1_LOSC_4_V2-1126259446-32.hdf5",
+    "L1": "L-L1_LOSC_4_V2-1126259446-32.hdf5",
+}
 
 
 def compute_spectrogram(
     strain: np.ndarray,
-    fs: float = FS_DEFAULT,
+    fs: float = 4096.0,
     nperseg: int = 512,
     overlap_ratio: float = 0.875,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -55,59 +42,57 @@ def compute_spectrogram(
     return f, t, Sxx
 
 
-def load_detector_data(
+def prepare_filtered_strain(
     detector: str,
-    raw_dir: Path = Path("data/raw"),
-    processed_dir: Path = Path("data/processed"),
+    cfg: dict,
 ) -> tuple[np.ndarray, float, float, str]:
-    """Load processed strain (.npz) if available, else raw GWOSC HDF5."""
-    proc_npz = processed_dir / f"{detector}_filtered.npz"
-    if proc_npz.exists():
-        data = np.load(proc_npz)
-        return (
-            data["strain"],
-            float(data.get("fs", FS_DEFAULT)),
-            float(data.get("gps_start", RECORD_START_GPS)),
-            f"{detector} (Processed team data, 35–350 Hz bandpass)",
-        )
+    """Load raw strain via Geoscience's loader and filter via CE2's bandpass filter."""
+    raw_dir = Path(cfg["paths"]["raw"])
+    file_path = raw_dir / DETECTOR_FILENAMES[detector]
 
-    hdf5_matches = sorted(raw_dir.glob(f"*{detector}*1126259446-32.hdf5"))
-    if hdf5_matches:
-        with h5py.File(hdf5_matches[0], "r") as hf:
-            raw_strain = np.asarray(hf["strain/Strain"][:], dtype=np.float64)
-            dt = float(hf["strain/Strain"].attrs.get("Xspacing", 1.0 / FS_DEFAULT))
-            gps_start = float(hf["strain/Strain"].attrs.get("Xstart", RECORD_START_GPS))
-            fs = 1.0 / dt
-        filtered = bandpass_filter(raw_strain, fs=fs)
-        return (
-            filtered,
-            fs,
-            gps_start,
-            f"{detector} (GWOSC V2, 4th-order Butterworth 35–350 Hz)",
-        )
+    # 1. Geoscience stage: load validated time, strain, and sample rate from GWOSC HDF5
+    time, raw_strain, fs = load_detector(file_path)
+    gps_start = float(time[0])
 
-    raise FileNotFoundError(f"No data found for detector {detector} in {raw_dir} or {processed_dir}.")
+    # 2. Chemical Engineering 2 stage: apply zero-phase Butterworth bandpass filter
+    low_hz = float(cfg["filter"]["low_hz"])
+    high_hz = float(cfg["filter"]["high_hz"])
+    order = int(cfg["filter"]["order"])
+    filtered = butterworth_bandpass(
+        raw_strain,
+        sample_rate_hz=fs,
+        lowcut_hz=low_hz,
+        highcut_hz=high_hz,
+        order=order,
+    )
+
+    label = f"{detector} (GWOSC V2, {order}th-order Butterworth {low_hz:.0f}–{high_hz:.0f} Hz)"
+    return filtered, fs, gps_start, label
 
 
 def plot_window_comparison(
     nperseg: int,
     output_path: Path,
+    cfg: dict,
     zoom_half_window: float = 0.45,
     freq_limits: tuple[float, float] = (30.0, 320.0),
 ) -> None:
     """Generate a 2-panel (H1 & L1) frequency-normalized spectrogram around GW150914."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5), sharey=True, constrained_layout=True)
+    detectors = cfg["event"]["detectors"]
+    event_gps = float(cfg["event"]["gps_time"])
+    fs_cfg = float(cfg["data"]["sample_rate"])
 
-    window_ms = (nperseg / FS_DEFAULT) * 1000.0
-    df_hz = FS_DEFAULT / nperseg
+    fig, axes = plt.subplots(1, len(detectors), figsize=(13, 5), sharey=True, constrained_layout=True)
 
-    for ax, det in zip(axes, ["H1", "L1"]):
-        strain, fs, gps_start, label = load_detector_data(det)
+    window_ms = (nperseg / fs_cfg) * 1000.0
+    df_hz = fs_cfg / nperseg
+
+    for ax, det in zip(axes, detectors):
+        strain, fs, gps_start, label = prepare_filtered_strain(det, cfg)
         f, t, Sxx = compute_spectrogram(strain, fs=fs, nperseg=nperseg, overlap_ratio=0.90)
 
-        t_rel = (gps_start + t) - EVENT_GPS
-        # Use a 4-second local background around the event to suppress stationary noise lines
+        t_rel = (gps_start + t) - event_gps
         bg_mask = (t_rel >= -2.5) & (t_rel <= 2.5)
         time_mask = (t_rel >= -zoom_half_window) & (t_rel <= zoom_half_window)
         freq_mask = (f >= freq_limits[0]) & (f <= freq_limits[1])
@@ -125,9 +110,9 @@ def plot_window_comparison(
             vmin=0.0,
             vmax=14.0,
         )
-        ax.axvline(0.0, color="cyan", linestyle="--", linewidth=1.1, alpha=0.85, label="GPS 1126259462")
+        ax.axvline(0.0, color="cyan", linestyle="--", linewidth=1.1, alpha=0.85, label=f"GPS {event_gps:.0f}")
         ax.set_title(label, fontsize=11)
-        ax.set_xlabel("Time relative to GPS 1126259462 (s)", fontsize=10)
+        ax.set_xlabel(f"Time relative to GPS {event_gps:.0f} (s)", fontsize=10)
         ax.legend(loc="upper left", fontsize=8.5)
 
     axes[0].set_ylabel("Frequency (Hz)", fontsize=10)
@@ -145,16 +130,20 @@ def plot_window_comparison(
 
 
 def main() -> None:
-    """Produce two spectrograms with short and long analysis windows."""
+    """Produce short-window and long-window spectrograms from upstream pipeline outputs."""
+    cfg = load_config()
+    figures_dir = Path(cfg["paths"]["figures"])
     plot_window_comparison(
         nperseg=256,
-        output_path=Path("results/figures/spectrogram_gw150914_short_win256.png"),
+        output_path=figures_dir / "spectrogram_gw150914_short_win256.png",
+        cfg=cfg,
     )
     plot_window_comparison(
         nperseg=1024,
-        output_path=Path("results/figures/spectrogram_gw150914_long_win1024.png"),
+        output_path=figures_dir / "spectrogram_gw150914_long_win1024.png",
+        cfg=cfg,
     )
-    print("Saved spectrograms to results/figures/.")
+    print(f"Saved spectrograms to {figures_dir}/.")
 
 
 if __name__ == "__main__":

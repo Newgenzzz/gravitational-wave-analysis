@@ -1,54 +1,50 @@
-import sys
-from pathlib import Path
 import numpy as np
 import pytest
-
-# Ensure repository root is on sys.path for direct `pytest` invocation
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from src.spectrogram import compute_spectrogram, bandpass_filter
+from src.spectrogram import compute_spectrogram
 
 
-def test_spectrogram_dimensions_and_axes():
-    """Confirm time and frequency arrays are valid and match Sxx dimensions."""
+def test_compute_spectrogram_shapes_and_resolution():
     fs = 4096.0
     duration = 2.0
-    t_in = np.linspace(0.0, duration, int(fs * duration), endpoint=False)
-    signal_in = np.sin(2.0 * np.pi * 100.0 * t_in)
+    t = np.linspace(0, duration, int(fs * duration), endpoint=False)
+    synthetic = np.sin(2.0 * np.pi * 120.0 * t)
 
-    nperseg = 256
-    f, t, Sxx = compute_spectrogram(signal_in, fs=fs, nperseg=nperseg, overlap_ratio=0.5)
+    nperseg = 512
+    f, t_spec, Sxx = compute_spectrogram(synthetic, fs=fs, nperseg=nperseg, overlap_ratio=0.5)
 
     assert f.ndim == 1
-    assert t.ndim == 1
-    assert Sxx.ndim == 2
-    assert Sxx.shape == (len(f), len(t))
-    assert np.all(np.diff(f) > 0)
-    assert np.all(np.diff(t) > 0)
+    assert t_spec.ndim == 1
+    assert Sxx.shape == (len(f), len(t_spec))
+    assert np.isclose(f[1] - f[0], fs / nperseg)
     assert np.all(Sxx >= 0.0)
-    assert np.isclose(f[-1], fs / 2.0)
 
 
-def test_spectrogram_peak_frequency_localization():
-    """Verify dominant frequency bin matches a known 128 Hz test tone."""
+def test_compute_spectrogram_detects_chirp_frequency_sweep():
     fs = 4096.0
-    t_in = np.arange(0.0, 1.0, 1.0 / fs)
-    signal_in = np.sin(2.0 * np.pi * 128.0 * t_in)
+    duration = 2.0
+    t = np.linspace(0, duration, int(fs * duration), endpoint=False)
+    # Linear chirp sweeping from 50 Hz to 250 Hz
+    f0, f1 = 50.0, 250.0
+    phase = 2.0 * np.pi * (f0 * t + 0.5 * ((f1 - f0) / duration) * t**2)
+    chirp = np.sin(phase)
 
-    f, _, Sxx = compute_spectrogram(signal_in, fs=fs, nperseg=512, overlap_ratio=0.5)
-    mean_psd = Sxx.mean(axis=1)
-    peak_freq = f[np.argmax(mean_psd)]
+    f, t_spec, Sxx = compute_spectrogram(chirp, fs=fs, nperseg=512, overlap_ratio=0.75)
 
-    assert peak_freq == pytest.approx(128.0, abs=8.0)
+    early_idx = np.argmin(np.abs(t_spec - 0.3))
+    late_idx = np.argmin(np.abs(t_spec - 1.7))
+    f_peak_early = f[np.argmax(Sxx[:, early_idx])]
+    f_peak_late = f[np.argmax(Sxx[:, late_idx])]
+
+    assert 65.0 <= f_peak_early <= 95.0
+    assert 205.0 <= f_peak_late <= 235.0
+    assert f_peak_late > f_peak_early
 
 
-def test_spectrogram_invalid_inputs():
-    """Ensure invalid array shapes or window lengths raise ValueError."""
+def test_compute_spectrogram_invalid_inputs():
+    valid_signal = np.ones(1024)
     with pytest.raises(ValueError):
-        compute_spectrogram(np.array([]), fs=4096.0, nperseg=256)
-
+        compute_spectrogram(np.array([]))
     with pytest.raises(ValueError):
-        compute_spectrogram(np.ones(100), fs=4096.0, nperseg=256)
-
+        compute_spectrogram(valid_signal, nperseg=2048)
     with pytest.raises(ValueError):
-        bandpass_filter(np.ones(1000), fs=4096.0, lowcut=500.0, highcut=100.0)
+        compute_spectrogram(valid_signal, overlap_ratio=1.0)
