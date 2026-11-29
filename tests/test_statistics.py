@@ -42,3 +42,49 @@ def test_unrelated_noise_gives_low_correlation_and_event_stands_out():
     assert res["event_corr"] > 0.75
     assert res["noise_mean"] < 0.15
     assert res["p_empirical"] < 0.05
+def test_negative_lag_alignment():
+    rng = np.random.default_rng(42)
+    fs = 4096
+    delay = 28
+
+    signal = rng.normal(size=4096)
+
+    h1 = np.concatenate([np.zeros(delay), signal])
+    l1 = np.concatenate([-signal, np.zeros(delay)])
+
+    h1_aligned, l1_aligned = shift_signals(
+        h1, l1,
+        lag_s=-delay / fs,
+        fs=fs
+    )
+
+    np.testing.assert_allclose(h1_aligned, signal)
+    np.testing.assert_allclose(l1_aligned, -signal)
+
+    assert window_correlation(
+        h1_aligned, l1_aligned
+    ) == pytest.approx(1.0)
+def test_negative_lag_event_window():
+    fs = 1000
+    delay = 7
+    rng = np.random.default_rng(42)
+
+    h1 = rng.normal(size=10000)
+    l1 = rng.normal(size=10000)
+
+    pulse = rng.normal(size=100)
+
+    h1[4950:5050] = pulse
+    l1[4943:5043] = -pulse
+
+    result = analyze_event_vs_noise(
+        h1, l1,
+        fs=fs,
+        lag_s=-delay / fs,
+        event_time_s=5.0,
+        window_len_s=0.1,
+        buffer_s=0.5,
+        edge_trim_s=0.5
+    )
+
+    assert result["event_corr"] == pytest.approx(1.0)

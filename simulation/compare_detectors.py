@@ -1,14 +1,14 @@
 """Compare the H1 and L1 detectors for GW150914."""
-
 from pathlib import Path
-
 import matplotlib.pyplot as plt
-
 from src.load_data import load_detector
+from src.config import load_config
+
+config = load_config()
 
 H1_FILE = "data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5"
 L1_FILE = "data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5"
-EVENT_GPS = 1126259462.422
+EVENT_GPS = config["event"]["gps_time"]
 RESULTS_FOLDER = Path("results/detector_comparison")
 
 

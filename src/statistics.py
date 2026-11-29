@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from scipy import stats
 from scipy.interpolate import interp1d
 from src.signal_filtering import butterworth_bandpass, estimate_psd
+from src.config import load_config
 
 
 def shift_signals(h1: np.ndarray, l1: np.ndarray, lag_s: float, fs: int) -> tuple[np.ndarray, np.ndarray]:
@@ -56,7 +57,11 @@ def analyze_event_vs_noise(
 
     # 2. Convert durations from seconds to integer sample counts
     w = int(round(window_len_s * fs))
-    event_center_idx = int(round(event_time_s * fs))
+
+    lag_samples = int(round(lag_s * fs))
+    h1_offset = max(0, -lag_samples)
+
+    event_center_idx = int(round(event_time_s * fs)) - h1_offset
     event_start = event_center_idx - w // 2
     event_end = event_start + w
 
@@ -72,9 +77,15 @@ def analyze_event_vs_noise(
     #    (skipping filter edge artifacts at the start/end and a safety buffer around the event)
     safe_start_idx = int(round(edge_trim_s * fs))
     safe_end_idx = n_samples - safe_start_idx
+    buffer_start_idx = max(
+        safe_start_idx,
+        int(round((event_time_s - buffer_s) * fs)) - h1_offset
+    )
 
-    buffer_start_idx = max(safe_start_idx, int(round((event_time_s - buffer_s) * fs)))
-    buffer_end_idx = min(safe_end_idx, int(round((event_time_s + buffer_s) * fs)))
+    buffer_end_idx = min(
+        safe_end_idx,
+        int(round((event_time_s + buffer_s) * fs)) - h1_offset
+    )
 
     noise_corr_list = []
 
@@ -102,7 +113,7 @@ def analyze_event_vs_noise(
             windows_above_event += 1
 
     p_empirical = windows_above_event / noise_windows_count
-    p_upper_bound = (windows_above_event + 1) / (noise_windows_count + 1)
+    p_adjusted = (windows_above_event + 1) / (noise_windows_count + 1)
 
     noise_mean = float(np.mean(noise_corrs))
     noise_std = float(np.std(noise_corrs, ddof=1))
@@ -116,14 +127,14 @@ def analyze_event_vs_noise(
         "noise_windows_count": noise_windows_count,
         "windows_above_event": windows_above_event,
         "p_empirical": p_empirical,
-        "p_upper_bound": p_upper_bound,
+        "p_adjusted": p_adjusted,
         "noise_mean": noise_mean,
         "noise_std": noise_std,
         "noise_median": noise_median,
         "noise_max": noise_max,
         "shapiro_p": float(shapiro_p),
         "window_len_s": window_len_s,
-        "lag_s": lag_s,
+        "lag_s": lag_samples / fs,
     }
 
 
@@ -147,7 +158,7 @@ def save_results(results: dict, table_path: str, figure_path: str) -> None:
                 "noise_max_r": round(results["noise_max"], 4),
                 "shapiro_normality_p": round(results["shapiro_p"], 4),
                 "empirical_p_value": round(results["p_empirical"], 4),
-                "empirical_p_upper_bound": round(results["p_upper_bound"], 4),
+                "empirical_p_adjusted": round(results["p_adjusted"], 4),
             }
         ]
     )
@@ -178,7 +189,7 @@ def save_results(results: dict, table_path: str, figure_path: str) -> None:
         color="crimson",
         linestyle="--",
         linewidth=2.2,
-        label=f"GW150914 event window |r| = {event_corr:.3f} (p < {results['p_upper_bound']:.3f})",
+        label=f"GW150914 event window |r| = {event_corr:.3f} (adjusted p = {results['p_adjusted']:.4f})",
     )
 
     plt.title("GW150914: Event Window vs. Background Noise Correlation (H1 & L1)")
@@ -201,32 +212,14 @@ def _whiten_strain(strain: np.ndarray, fs: int) -> np.ndarray:
     freqs_fft = np.fft.rfftfreq(len(strain), d=1.0 / fs)
     interp_psd = interp1d(freqs_psd, psd, bounds_error=False, fill_value="extrapolate")(freqs_fft)
     interp_psd = np.maximum(interp_psd, 1e-60)
-    white_fft = np.fft.rfft(strain) / np.sqrt(interp_psd / (fs / 2.0))
+    white_fft = np.fft.rfft(strain) / np.sqrt(interp_psd * (fs / 2.0))
     return np.fft.irfft(white_fft, n=len(strain))
 
-
 def load_processed_data(
-    processed_dir: str = "data/processed",
     raw_dir: str = "data/raw",
     fs: int = 4096,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Load filtered H1 and L1 strain data produced by ChemE-2 from data/processed/
-    (NPZ with 'strain_filtered' key or NPY). If processed files are not on disk yet,
-    load the official GW150914 HDF5 files from data/raw/, whiten with ChemE-2's
-    estimate_psd, and apply ChemE-2's butterworth_bandpass filter (35-350 Hz, order 4).
-    """
-    h1_npz = os.path.join(processed_dir, "H1_filtered.npz")
-    l1_npz = os.path.join(processed_dir, "L1_filtered.npz")
-    if os.path.exists(h1_npz) and os.path.exists(l1_npz):
-        h1 = np.load(h1_npz)["strain_filtered"]
-        l1 = np.load(l1_npz)["strain_filtered"]
-        return h1, l1
-
-    h1_npy = os.path.join(processed_dir, "H1_filtered.npy")
-    l1_npy = os.path.join(processed_dir, "L1_filtered.npy")
-    if os.path.exists(h1_npy) and os.path.exists(l1_npy):
-        return np.load(h1_npy), np.load(l1_npy)
+    """Load raw HDF5 strain, whiten it, and apply band-pass filtering."""
 
     # Read official raw HDF5 files and whiten + filter using ChemE-2's functions
     h1_raw_path = os.path.join(raw_dir, "H-H1_LOSC_4_V2-1126259446-32.hdf5")
@@ -234,7 +227,7 @@ def load_processed_data(
 
     if not os.path.exists(h1_raw_path) or not os.path.exists(l1_raw_path):
         raise FileNotFoundError(
-            f"Neither processed files in '{processed_dir}' nor raw HDF5 files in '{raw_dir}' were found."
+            f"Required HDF5 files were not found in '{raw_dir}'."
         )
 
     with h5py.File(h1_raw_path, "r") as f_h1:
@@ -242,25 +235,50 @@ def load_processed_data(
     with h5py.File(l1_raw_path, "r") as f_l1:
         l1_raw = np.asarray(f_l1["strain"]["Strain"][:], dtype=float)
 
-    h1_white = _whiten_strain(h1_raw, fs=fs)
-    l1_white = _whiten_strain(l1_raw, fs=fs)
+    settings = load_config()["filter"]
 
-    h1_clean = butterworth_bandpass(h1_white, sample_rate_hz=fs, lowcut_hz=35.0, highcut_hz=350.0, order=4)
-    l1_clean = butterworth_bandpass(l1_white, sample_rate_hz=fs, lowcut_hz=35.0, highcut_hz=350.0, order=4)
+    if settings["whitening"]:
+        h1_input = _whiten_strain(h1_raw, fs=fs)
+        l1_input = _whiten_strain(l1_raw, fs=fs)
+    else:
+        h1_input = h1_raw - h1_raw.mean()
+        l1_input = l1_raw - l1_raw.mean()
+
+    h1_clean = butterworth_bandpass(
+        h1_input,
+        sample_rate_hz=fs,
+        lowcut_hz=settings["low_hz"],
+        highcut_hz=settings["high_hz"],
+        order=settings["order"]
+    )
+
+    l1_clean = butterworth_bandpass(
+        l1_input,
+        sample_rate_hz=fs,
+        lowcut_hz=settings["low_hz"],
+        highcut_hz=settings["high_hz"],
+        order=settings["order"]
+    )
+
     return h1_clean, l1_clean
 
-
 def main():
-    fs = 4096
-    h1, l1 = load_processed_data(processed_dir="data/processed", raw_dir="data/raw", fs=fs)
+    config = load_config()
+    fs = config["data"]["sample_rate"]
+    h1, l1 = load_processed_data(
+        raw_dir=config["paths"]["raw"],
+        fs=fs
+    )
 
     results = analyze_event_vs_noise(
         h1=h1,
         l1=l1,
         fs=fs,
-        lag_s=-0.0069,
-        event_time_s=16.41,
-        window_len_s=0.12,
+        lag_s=config["analysis"]["lag_seconds"],
+        event_time_s=config["event"]["gps_time"] - config["data"]["gps_start"],
+        window_len_s=config["analysis"]["event_window_seconds"],
+        buffer_s=config["analysis"]["background_buffer_seconds"],
+        edge_trim_s=config["analysis"]["edge_trim_seconds"],
     )
 
     save_results(
@@ -271,8 +289,8 @@ def main():
 
     print(f"Event window |r|: {results['event_corr']:.4f}")
     print(f"Noise mean ± SD: {results['noise_mean']:.4f} ± {results['noise_std']:.4f} (n={results['noise_windows_count']})")
-    print(f"Empirical p-value: {results['p_empirical']:.4f} (upper bound < {results['p_upper_bound']:.4f})")
-
+    print(f"Empirical p-value: {results['p_empirical']:.4f} (adjusted value = {results['p_adjusted']:.4f})")
 
 if __name__ == "__main__":
     main()
+
