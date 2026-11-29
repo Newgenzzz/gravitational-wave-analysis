@@ -2,7 +2,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.signal import butter, freqz_sos
+from scipy.signal import butter, sosfreqz
 
 
 # These are the same settings used in our earlier examples.
@@ -27,7 +27,7 @@ for order in filter_orders:
         output="sos",
     )
 
-    frequencies, response = freqz_sos(sos, worN=8192, fs=sample_rate)
+    frequencies, response = sosfreqz(sos, worN=8192, fs=sample_rate)
 
     # sosfiltfilt runs the filter forward and backward.
     # Its combined amplitude response is the single-pass response squared.
@@ -78,7 +78,7 @@ for low_cut, high_cut in cutoff_ranges:
         output="sos",
     )
 
-    frequencies, response = freqz_sos(sos, worN=8192, fs=sample_rate)
+    frequencies, response = sosfreqz(sos, worN=8192, fs=sample_rate)
     effective_amplitude = np.abs(response) ** 2
     effective_db = 20 * np.log10(np.maximum(effective_amplitude, 1e-10))
 
@@ -110,7 +110,7 @@ sos = butter(
 )
 
 check_frequencies = np.array([10, 20, 30, 100, 250, 300, 400, 500], dtype=float)
-_, response_at_points = freqz_sos(sos, worN=check_frequencies, fs=sample_rate)
+_, response_at_points = sosfreqz(sos, worN=check_frequencies, fs=sample_rate)
 effective_gain = np.abs(response_at_points) ** 2
 
 print("Filter design experiment finished.")

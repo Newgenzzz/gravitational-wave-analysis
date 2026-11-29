@@ -2,16 +2,10 @@
 set -euo pipefail
 
 # Download the exact 32-second, 4096 Hz, V2 GW150914 H1/L1 files
-# listed in the team's starter pack, then compare them with GWOSC MD5 hashes.
+# and verify them against the official GWOSC MD5 hashes.
 
-PROJECT_DIR="$HOME/Documents/gravitational-wave-analysis"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAW_DIR="$PROJECT_DIR/data/raw"
-
-if [[ ! -d "$PROJECT_DIR" ]]; then
-    echo "Project folder not found: $PROJECT_DIR"
-    echo "Check that the GitHub repository is inside ~/Documents."
-    exit 1
-fi
 
 mkdir -p "$RAW_DIR"
 
@@ -23,21 +17,39 @@ L1_URL="https://gwosc.org/GW150914data/$L1_FILE"
 
 if [[ ! -s "$RAW_DIR/$H1_FILE" ]]; then
     echo "Downloading Hanford H1 file from GWOSC..."
-    curl -fL --retry 3 --retry-delay 2 -o "$RAW_DIR/$H1_FILE" "$H1_URL"
+
+    curl -fL --retry 3 --retry-delay 2 \
+        -o "$RAW_DIR/$H1_FILE.part" "$H1_URL"
+
+    printf '%s\n' \
+        "50441a42c13fc1f14e5c4ea5527f1515  $RAW_DIR/$H1_FILE.part" \
+        | md5sum --check -
+
+    mv "$RAW_DIR/$H1_FILE.part" "$RAW_DIR/$H1_FILE"
 else
     echo "H1 file already exists; checking its checksum."
 fi
 
 if [[ ! -s "$RAW_DIR/$L1_FILE" ]]; then
     echo "Downloading Livingston L1 file from GWOSC..."
-    curl -fL --retry 3 --retry-delay 2 -o "$RAW_DIR/$L1_FILE" "$L1_URL"
+
+    curl -fL --retry 3 --retry-delay 2 \
+        -o "$RAW_DIR/$L1_FILE.part" "$L1_URL"
+
+    printf '%s\n' \
+        "361ae6a040a9fef7897b1e0124d5b0a1  $RAW_DIR/$L1_FILE.part" \
+        | md5sum --check -
+
+    mv "$RAW_DIR/$L1_FILE.part" "$RAW_DIR/$L1_FILE"
 else
     echo "L1 file already exists; checking its checksum."
 fi
 
 echo
 echo "Checking official GWOSC MD5 checksums..."
+
 cd "$RAW_DIR"
+
 printf '%s\n' \
     '50441a42c13fc1f14e5c4ea5527f1515  H-H1_LOSC_4_V2-1126259446-32.hdf5' \
     '361ae6a040a9fef7897b1e0124d5b0a1  L-L1_LOSC_4_V2-1126259446-32.hdf5' \
