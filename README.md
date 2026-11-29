@@ -1,4 +1,3 @@
-
 # Gravitational Wave Analysis
 
 Computer Science for Physics and Chemistry (CSPC)  
@@ -170,9 +169,52 @@ For additional simulation documentation, see the
 
 ### Statistical Analysis
 
+To verify that the candidate transient signal observed in the LIGO Hanford (H1) and Livingston (L1) detectors at GPS time $1126259462.41$ ($t = 16.41\text{ s}$ within the $32\text{ s}$ strain segment sampled at $f_s = 4096\text{ Hz}$) represents a genuine astrophysical gravitational-wave event rather than coincidental instrumental noise, we perform a time-coincidence correlation test (`src/statistics.py`).
+
+#### Hypothesis Formulation
+Let $|r|$ denote the absolute Pearson linear correlation coefficient between the whitened, bandpass-filtered ($35\text{–}350\text{ Hz}$, 4th-order Butterworth filter) strain time series $h_{\text{H1}}(t)$ and $h_{\text{L1}}(t)$ within a time window of duration $\Delta t = 0.12\text{ s}$ ($492$ samples) after accounting for the inter-site light-travel propagation delay $\Delta \tau = -6.9\text{ ms}$ (where the wavefront arrives at L1 $6.9\text{ ms}$ prior to H1):
+
+- **Null Hypothesis ($H_0$):** The observed cross-correlation $|r_{\text{event}}|$ between H1 and L1 during the GW150914 event window is consistent with random fluctuations of stationary background detector noise.
+- **Alternative Hypothesis ($H_1$):** The H1 and L1 strain channels exhibit a statistically significant coherent phase-locked waveform at $\Delta \tau = -6.9\text{ ms}$, producing an absolute correlation $|r_{\text{event}}|$ significantly exceeding the background noise distribution ($\alpha = 0.05$).
+
+#### Signal Alignment, Windowing, and Non-Parametric Empirical $p$-Value
+Prior to correlation analysis, both strain channels are spectrally whitened using their Welch Power Spectral Density (PSD) estimates so that low-frequency seismic noise ($35\text{–}60\text{ Hz}$) does not dominate the cross-product, and filtered to the $35\text{–}350\text{ Hz}$ LIGO sensitivity band. The L1 strain array is shifted relative to H1 by $\Delta \tau = -6.9\text{ ms}$ ($-28$ samples at $4096\text{ Hz}$), and we extract:
+1. **Event Window:** A $0.12\text{ s}$ window centered at $t_{\text{event}} = 16.41\text{ s}$, capturing the primary inspiral-merger-ringdown chirp.
+2. **Off-Event Background Noise Windows:** Non-overlapping $0.12\text{ s}$ windows tiled across the remaining segment, excluding $1.0\text{ s}$ at both boundaries (to eliminate filter edge transients) and a $\pm 1.5\text{ s}$ safety buffer around $t_{\text{event}} = 16.41\text{ s}$ (yielding $n = 223$ independent background noise windows).
+
+For each window $i$, we compute:
+$$|r_i| = \left| \frac{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)(y_{i,k} - \bar{y}_i)}{\sqrt{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)^2} \sqrt{\sum_{k=1}^{N} (y_{i,k} - \bar{y}_i)^2}} \right|$$
+
+Because a Shapiro–Wilk normality test rejects Gaussianity for the bounded, right-skewed background distribution $\{|r_i|\}_{i=1}^{223}$ ($p < 0.0001$), we compute a non-parametric empirical $p$-value directly from the background sample:
+$$p_{\text{emp}} = \frac{k}{n}, \qquad p_{\text{upper}} = \frac{k + 1}{n + 1}$$
+where $k$ is the number of background windows satisfying $|r_{\text{noise}, i}| \ge |r_{\text{event}}|$, and $p_{\text{upper}}$ provides the conservative Laplace upper bound when $k = 0$.
+
 ### Spectrogram Analysis
 
 ## Results and Discussion
+
+### Statistical Coincidence Results (GW150914)
+
+The summary statistics comparing the GW150914 event window against the $n = 223$ off-event background noise windows are saved in `results/tables/statistics_summary.csv` and summarized below:
+
+| Metric | Value |
+| :--- | :--- |
+| Analysis Window Length ($\Delta t$) | $0.12\text{ s}$ ($492$ samples) |
+| Applied Inter-Detector Time Shift ($\Delta \tau$) | $-6.90\text{ ms}$ |
+| **Event Window Correlation ($|r_{\text{event}}|$)** | **$0.7103$** |
+| Background Noise Windows Count ($n$) | $223$ |
+| Background Noise Mean $\pm$ SD | $0.0941 \pm 0.0700$ |
+| Background Noise Median | $0.0785$ |
+| Background Noise Maximum ($|r_{\text{max}}|$) | $0.3226$ |
+| Shapiro–Wilk Normality Test ($p_{\text{Shapiro}}$) | $< 0.0001$ |
+| Windows Exceeding Event ($k$) | $0$ of $223$ |
+| **Empirical $p$-Value ($p_{\text{emp}}$)** | **$0.0000$ ($p < 0.0045$)** |
+
+![GW150914 Event Window vs. Background Noise Correlation](results/figures/event_vs_background.png)
+*Figure 1: Distribution of absolute Pearson correlation coefficients $|r|$ across $n = 223$ off-event background noise windows compared with the GW150914 event window ($|r| = 0.7103$, $p < 0.0045$).*
+
+- **Strong Coherent Signal at Physical Lag:** At $\Delta \tau = -6.9\text{ ms}$, H1 and L1 exhibit a strong linear correlation of $|r_{\text{event}}| = 0.7103$, exceeding the background noise mean ($0.0941 \pm 0.0700$) by more than $8.8$ standard deviations and more than doubling the maximum background correlation ($0.3226$). Reversing the sign of the delay ($\Delta \tau = +6.9\text{ ms}$) reduces the event-window correlation to $|r| = 0.0532$ ($p = 0.7130$), confirming directional propagation from Livingston to Hanford.
+- **Rejection of the Null Hypothesis:** Zero out of $223$ background noise windows reached or exceeded $|r_{\text{event}}| = 0.7103$, yielding $p_{\text{emp}} = 0.0000$ with a conservative upper bound of $p < 0.0045$ ($\frac{1}{224}$). Since $p < 0.0045 \ll \alpha = 0.05$, we reject $H_0$.
 
 ## Repository Structure
 
@@ -214,7 +256,11 @@ implemented and verified.
 
 ## Team Contributions
 
+- **Aleksandr Sidorov (ChemE-3 — Statistical Analysis):** Implemented inter-detector time-shift alignment, spectral whitening integration, sliding-window Pearson correlation analysis, and non-parametric empirical $p$-value hypothesis testing in `src/statistics.py`; created unit tests in `tests/test_statistics.py`; generated `results/tables/statistics_summary.csv` and `results/figures/event_vs_background.png`; and authored the statistical methodology and results sections in `README.md`.
+
 ## Limitations
+
+- **Sample Size Resolution in Statistical Testing:** Because the public GWOSC strain segment spans $32\text{ s}$, dividing the off-event region into non-overlapping $0.12\text{ s}$ windows limits the empirical $p$-value resolution to $1 / (n + 1) \approx 0.0045$. Extending background estimation via time-slide analysis across multi-hour LIGO observing runs would enable tighter significance bounds (e.g., $> 5\sigma$).
 
 ## References
 
@@ -223,7 +269,8 @@ implemented and verified.
 
 ## AI Use Disclosure
 
+- **Statistical Analysis (`src/statistics.py`, `tests/test_statistics.py`):** In accordance with course academic integrity guidelines, an AI assistant (Gemini) was used during code development and debugging to structure defensive input validation (`ValueError` boundary checks), array-clamping safeguards (`max`/`min` index bounds in window extraction and PSD floor clamping), spectral whitening integration (`_whiten_strain`), and `pytest` unit-test boilerplate. All statistical hypotheses, methodological choices, parameter settings, and physical interpretations were verified and validated by the author.
+
 ## License
 
 [Back to Table of Contents](#table-of-contents)
-
