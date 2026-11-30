@@ -42,6 +42,49 @@ def compute_spectrogram(
     return f, t, Sxx
 
 
+def normalize_spectrogram_background(
+    Sxx: np.ndarray,
+    t_rel: np.ndarray,
+    fs: float,
+    nperseg: int,
+    background_buffer_s: float = 1.5,
+    edge_trim_s: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Normalize STFT power per frequency bin against an event-free background median.
+
+    Excludes the event region [-background_buffer_s, +background_buffer_s] and
+    boundary filter transients within edge_trim_s of the record edges, accounting
+    for the full STFT window half-width (0.5 * nperseg / fs) so no background STFT
+    window overlaps the excluded event region or trimmed edges.
+    """
+    if Sxx.ndim != 2 or t_rel.ndim != 1 or Sxx.shape[1] != len(t_rel):
+        raise ValueError("Sxx must be 2D with columns matching len(t_rel).")
+    if fs <= 0 or nperseg <= 0:
+        raise ValueError("fs and nperseg must be positive.")
+    if background_buffer_s < 0 or edge_trim_s < 0:
+        raise ValueError("background_buffer_s and edge_trim_s must be non-negative.")
+
+    half_win_s = 0.5 * (nperseg / fs)
+    window_start = t_rel - half_win_s
+    window_end = t_rel + half_win_s
+
+    t_record_start = float(t_rel[0]) - half_win_s
+    t_record_end = float(t_rel[-1]) + half_win_s
+
+    non_overlapping_event = (window_end < -background_buffer_s) | (window_start > background_buffer_s)
+    within_trimmed_bounds = (window_start >= t_record_start + edge_trim_s) & (
+        window_end <= t_record_end - edge_trim_s
+    )
+    bg_mask = non_overlapping_event & within_trimmed_bounds
+
+    if not np.any(bg_mask):
+        raise ValueError("No valid background STFT windows remain after applying buffer and edge trim.")
+
+    bg_median = np.median(Sxx[:, bg_mask], axis=1, keepdims=True)
+    norm_power_db = 10.0 * np.log10(Sxx / (bg_median + 1e-60) + 1e-30)
+    return norm_power_db, bg_mask
+
+
 def prepare_filtered_strain(
     detector: str,
     cfg: dict,
@@ -50,11 +93,9 @@ def prepare_filtered_strain(
     raw_dir = Path(cfg["paths"]["raw"])
     file_path = raw_dir / DETECTOR_FILENAMES[detector]
 
-    # 1. Geoscience stage: load validated time, strain, and sample rate from GWOSC HDF5
     time, raw_strain, fs = load_detector(file_path)
     gps_start = float(time[0])
 
-    # 2. Chemical Engineering 2 stage: apply zero-phase Butterworth bandpass filter
     low_hz = float(cfg["filter"]["low_hz"])
     high_hz = float(cfg["filter"]["high_hz"])
     order = int(cfg["filter"]["order"])
@@ -82,6 +123,8 @@ def plot_window_comparison(
     detectors = cfg["event"]["detectors"]
     event_gps = float(cfg["event"]["gps_time"])
     fs_cfg = float(cfg["data"]["sample_rate"])
+    bg_buffer_s = float(cfg["analysis"]["background_buffer_seconds"])
+    edge_trim_s = float(cfg["analysis"]["edge_trim_seconds"])
 
     fig, axes = plt.subplots(1, len(detectors), figsize=(13, 5), sharey=True, constrained_layout=True)
 
@@ -93,13 +136,18 @@ def plot_window_comparison(
         f, t, Sxx = compute_spectrogram(strain, fs=fs, nperseg=nperseg, overlap_ratio=0.90)
 
         t_rel = (gps_start + t) - event_gps
-        bg_mask = (t_rel >= -2.5) & (t_rel <= 2.5)
+        norm_power_db_full, _ = normalize_spectrogram_background(
+            Sxx,
+            t_rel=t_rel,
+            fs=fs,
+            nperseg=nperseg,
+            background_buffer_s=bg_buffer_s,
+            edge_trim_s=edge_trim_s,
+        )
+
         time_mask = (t_rel >= -zoom_half_window) & (t_rel <= zoom_half_window)
         freq_mask = (f >= freq_limits[0]) & (f <= freq_limits[1])
-
-        bg_median = np.median(Sxx[np.ix_(freq_mask, bg_mask)], axis=1, keepdims=True)
-        Sxx_sub = Sxx[np.ix_(freq_mask, time_mask)]
-        norm_power_db = 10.0 * np.log10(Sxx_sub / (bg_median + 1e-60) + 1e-30)
+        norm_power_db = norm_power_db_full[np.ix_(freq_mask, time_mask)]
 
         mesh = ax.pcolormesh(
             t_rel[time_mask],
@@ -110,9 +158,9 @@ def plot_window_comparison(
             vmin=0.0,
             vmax=14.0,
         )
-        ax.axvline(0.0, color="cyan", linestyle="--", linewidth=1.1, alpha=0.85, label=f"GPS {event_gps:.0f}")
+        ax.axvline(0.0, color="cyan", linestyle="--", linewidth=1.1, alpha=0.85, label=f"GPS {event_gps:.3f}")
         ax.set_title(label, fontsize=11)
-        ax.set_xlabel(f"Time relative to GPS {event_gps:.0f} (s)", fontsize=10)
+        ax.set_xlabel(f"Time relative to GPS {event_gps:.3f} (s)", fontsize=10)
         ax.legend(loc="upper left", fontsize=8.5)
 
     axes[0].set_ylabel("Frequency (Hz)", fontsize=10)

@@ -190,11 +190,20 @@ $$p_{\text{emp}} = \frac{k}{n}, \qquad p_{\text{upper}} = \frac{k + 1}{n + 1}$$
 where $k$ is the number of background windows satisfying $|r_{\text{noise}, i}| \ge |r_{\text{event}}|$, and $p_{\text{upper}}$ provides the conservative Laplace upper bound when $k = 0$.
 
 ### Spectrogram Analysis
-To track how the signal frequency evolves over time, Short-Time Fourier Transform (STFT) power spectrograms (`scipy.signal.spectrogram`, Hann window, 90% overlap) are computed on 35–350 Hz zero-phase Butterworth bandpass-filtered `H1` and `L1` strain data (`src/spectrogram.py`). Each frequency bin is normalized against its local background median to suppress stationary instrumental lines and reveal the upward-sweeping GW150914 chirp around GPS `1126259462`. Two window lengths are compared to illustrate the time-frequency resolution trade-off:
+To track how the gravitational-wave signal frequency evolves over time, Short-Time Fourier Transform (STFT) power spectrograms (`scipy.signal.spectrogram`, Hann window, 90% overlap) are computed on 35–350 Hz zero-phase Butterworth bandpass-filtered `H1` and `L1` strain data (`src/spectrogram.py`, using `src.load_data.load_detector` and `src.signal_filtering.butterworth_bandpass`).
+
+Unlike the statistical correlation pipeline (`src/statistics.py`), which applies frequency-domain Power Spectral Density (PSD) whitening (`filter.whitening: true`) prior to cross-detector time-lag correlation, the spectrogram pipeline operates on unwhitened bandpass-filtered strain and normalizes each STFT frequency bin by its off-event temporal median power ($\text{dB}$ excess above background). Per-frequency-bin median normalization equalizes LIGO's strongly colored noise floor and suppresses narrowband stationary instrumental lines while remaining robust against brief non-stationary background glitches.
+
+To prevent signal leakage into the background baseline, the central event region $[-1.5\text{ s},\,+1.5\text{ s}]$ around `GPS 1126259462.422` (`analysis.background_buffer_seconds` in `config.yaml`) and boundary filter transients within `analysis.edge_trim_seconds` ($1.0\text{ s}$) are excluded, and only STFT windows whose full temporal span $[t_k - T_{\text{win}}/2,\, t_k + T_{\text{win}}/2]$ does not overlap the excluded regions are used to estimate the background median. Two window lengths are compared locally (`results/figures/`):
 - **Short window (`nperseg = 256`, 62.5 ms, $\Delta f = 16.0\text{ Hz}$):** `results/figures/spectrogram_gw150914_short_win256.png`
 - **Long window (`nperseg = 1024`, 250.0 ms, $\Delta f = 4.0\text{ Hz}$):** `results/figures/spectrogram_gw150914_long_win1024.png`
 
 ## Results and Discussion
+
+### Time-Frequency Spectrogram Comparison (GW150914)
+Both `H1` and `L1` spectrograms exhibit a concentrated burst of excess power above the stationary spectral background aligned with the GW150914 coalescence reference time (`GPS 1126259462.422`), illustrating the fundamental STFT time-frequency uncertainty trade-off ($\Delta t \cdot \Delta f \gtrsim \frac{1}{4\pi}$):
+- **Short analysis window (`nperseg = 256`, 62.5 ms, $\Delta f = 16.0\text{ Hz}$):** Confines the merger transient tightly in time within roughly $\pm 0.04\text{ s}$ of `GPS 1126259462.422` in both detectors (reaching $\sim 12\text{–}14\text{ dB}$ normalized excess power in `H1` and $\sim 10\text{–}13\text{ dB}$ in `L1`), but smears energy vertically across $\sim 60\text{–}260\text{ Hz}$ so the upward chirp sweep appears nearly vertical.
+- **Long analysis window (`nperseg = 1024`, 250.0 ms, $\Delta f = 4.0\text{ Hz}$):** Provides four times finer frequency spacing, separating lower-frequency inspiral power ($\sim 40\text{–}100\text{ Hz}$ just before $t = 0$) from higher-frequency merger power ($\sim 130\text{–}250\text{ Hz}$), at the cost of smearing the transient horizontally across roughly $\pm 0.13\text{ s}$ because a single $250\text{ ms}$ window spans the entire late inspiral and merger.
 
 ### Statistical Coincidence Results (GW150914)
 
@@ -260,7 +269,7 @@ implemented and verified.
 - JavaScript tests: see [Running Simulation Tests](#running-simulation-tests).
 - Python tests:
   ```bash
-  pytest -v tests/test_spectrogram.py
+  python -m pytest -v tests/test_spectrogram.py
   ```
 ## Team Contributions
 - **Petroleum Engineering (Member 6):** Time-frequency STFT spectrogram pipeline (`src/spectrogram.py`), window-size comparison figures (`results/figures/`), unit tests (`tests/test_spectrogram.py`), and spectrogram interpretation.
@@ -270,6 +279,10 @@ implemented and verified.
 ## Limitations
 
 - **Sample Size Resolution in Statistical Testing:** Because the public GWOSC strain segment spans $32\text{ s}$, dividing the off-event region into non-overlapping $0.12\text{ s}$ windows limits the empirical $p$-value resolution to $1 / (n + 1) \approx 0.0045$. Extending background estimation via time-slide analysis across multi-hour LIGO observing runs would enable tighter significance bounds (e.g., $> 5\sigma$).
+- **Independent detector normalization:** `H1` and `L1` spectrograms are normalized independently against each detector's own background median rather than combined coherently, discarding cross-detector phase consistency and the $\sim 6.9\text{ ms}$ inter-detector propagation delay.
+- **Color-scale clipping:** Clamping normalized excess power to $[0,\,14]\text{ dB}$ suppresses sub-median noise troughs and saturates bright peaks above $14\text{ dB}$, improving visual contrast of the chirp track while masking true peak signal-to-noise ratios.
+- **Spectral interpolation and window overlap:** Using 90% STFT overlap together with Gouraud shading (`shading="gouraud"`) interpolates discrete time-frequency cells into smooth contours, which can visually suggest finer time-frequency localization than the true resolution limit set by the analysis window duration.
+- **No standalone detection significance:** Single-event time-frequency spectrograms serve as qualitative diagnostic visualizations and do not by themselves establish statistical detection significance or false-alarm probability; quantitative significance requires coherent multi-detector correlation against time-shifted background trials (`src/statistics.py`).
 
 ## References
 
