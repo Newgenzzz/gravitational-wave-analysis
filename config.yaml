@@ -1,6 +1,6 @@
 event:
   name: GW150914
-  gps_time: 1126259462.4
+  gps_time: 1126259462.422
   detectors:
     - H1
     - L1
@@ -8,15 +8,29 @@ event:
 data:
   sample_rate: 4096
   duration: 32
+  gps_start: 1126259446
   release: V2
 
 filter:
   low_hz: 35
   high_hz: 350
   order: 4
+  whitening: true
+
+comparison:
+  frequency_bands:
+    - [20, 300]
+    - [35, 350]
+  whitening_options:
+    - false
+    - true
 
 analysis:
   max_lag_seconds: 0.010
+  lag_seconds: -0.0069
+  event_window_seconds: 0.12
+  background_buffer_seconds: 1.5
+  edge_trim_seconds: 1.0
 
 paths:
   raw: data/raw
