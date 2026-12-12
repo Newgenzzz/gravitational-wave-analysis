@@ -1,353 +1,366 @@
 # Gravitational Wave Analysis
 
-Computer Science for Physics and Chemistry (CSPC)  
-French-Azerbaijani University (UFAZ)
+**Recovering GW150914 from Noise: A Computational Investigation**
 
----
+Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ)
 
-## Table of Contents
+This project investigates how standard computational methods can recover evidence of the first directly detected gravitational-wave event, GW150914, from public LIGO detector measurements. It combines an interactive binary black hole simulation with a Python analysis pipeline for noise characterization, filtering, whitening, time-frequency analysis and inter-detector correlation.
 
-- [Project Overview](#project-overview)
-- [Research Question](#research-question)
+The objective is to study an established event, not to claim a new discovery or reproduce the full LIGO detection significance. The analysis is configured through `config.yaml` and automated using Snakemake.
+
+## Contents
+
+- [Research question](#research-question)
 - [Dataset](#dataset)
-- [Black Hole Merger Simulation](#black-hole-merger-simulation)
-  - [Requirements](#requirements)
-  - [Downloading the Project](#downloading-the-project)
-  - [Launching the Simulation](#launching-the-simulation)
-  - [Running Simulation Tests](#running-simulation-tests)
-  - [Troubleshooting](#troubleshooting)
-- [Scientific Methods](#scientific-methods)
-- [Results and Discussion](#results-and-discussion)
-- [Repository Structure](#repository-structure)
-- [Installation and Requirements](#installation-and-requirements)
-- [Reproducing the Results](#reproducing-the-results)
-- [Running Tests](#running-tests)
-- [Team Contributions](#team-contributions)
+- [Installation](#installation)
+- [Reproducing the analysis](#reproducing-the-analysis)
+- [Interactive simulation](#interactive-simulation)
+- [Scientific methods](#scientific-methods)
+- [Results](#results)
 - [Limitations](#limitations)
+- [Running tests](#running-tests)
+- [Building the paper](#building-the-paper)
+- [Repository structure](#repository-structure)
+- [Team contributions](#team-contributions)
+- [AI use disclosure](#ai-use-disclosure)
 - [References](#references)
-- [AI Use Disclosure](#ai-use-disclosure)
 - [License](#license)
 
----
+## Research question
 
-## Project Overview
+Can standard signal-processing and statistical methods recover evidence of GW150914 from the public 32-second Hanford and Livingston strain recordings, and how does the correlation between the detectors at the known event time compare with nearby background windows?
 
-This project studies the recovery of the first directly detected gravitational-wave event, GW150914, from public LIGO strain data. It combines an interactive binary-black-hole simulation with a reproducible Python workflow for noise characterization, filtering, whitening, time-frequency visualization, and an inter-detector correlation test. Analysis settings are centralized in `config.yaml`, and the workflow is orchestrated with Snakemake.
-
-## Research Question
-
-Can standard signal-processing and statistical methods recover evidence of GW150914 from the public 32-second H1 and L1 strain recordings, and how does the inter-detector correlation at the known event time compare with nearby background windows? The project treats GW150914 as an established signal; it does not attempt an independent discovery or a search-wide false-alarm estimate.
+The investigation connects three complementary components: a physical model explaining the expected inspiral chirp, signal processing revealing time-frequency structure, and a numerical comparison of the event with local background measurements.
 
 ## Dataset
 
-### GW150914
+The primary dataset is the public GW150914 strain data from the **[Gravitational Wave Open Science Center (GWOSC)](https://gwosc.org/events/GW150914/)**. The same dataset source is cited in the research paper.
 
-On September 14, 2015, the LIGO detectors at Hanford and Livingston recorded
-GW150914. The signal rose in frequency from 35 Hz to 250 Hz and reached a peak
-strain of $1.0 \times 10^{-21}$. The two black holes had estimated masses of
-about 36 and 29 solar masses. The merger left a black hole of about 62 solar
-masses and radiated energy equivalent to about three solar masses in
-gravitational waves (Abbott et al., 2016).
+GW150914 was observed on September 14, 2015. The original discovery paper reported a frequency evolution of approximately 35–250 Hz, a peak strain of approximately $10^{-21}$, and component black hole masses of approximately 36 and 29 solar masses [1].
 
-### Hanford (H1)
+| Property | Value |
+| --- | --- |
+| Detectors | Hanford (H1), Livingston (L1) |
+| Data release | V2 |
+| Recording duration | 32 s per detector |
+| Sampling frequency | 4096 Hz |
+| Samples per detector | 131,072 |
+| Start GPS time | 1126259446 |
+| Analysis reference GPS time | 1126259462.422 |
+| Time relative to recording start | 16.422 s |
+| Format | HDF5; calibrated dimensionless strain and associated metadata |
 
-The Hanford detector is located in eastern Washington, USA. Its 4-km arms sense gravitational-wave strain; the public V2 recording provides 32 seconds of calibrated strain at 4096 Hz starting at GPS 1126259446.
+The raw recordings are stored locally in `data/raw/`:
 
-### Livingston (L1)
+- `H-H1_LOSC_4_V2-1126259446-32.hdf5`
+- `L-L1_LOSC_4_V2-1126259446-32.hdf5`
 
-The Livingston detector is located in Louisiana, USA, and has the same 4-km arm length. The two sites are separated by about 3000 km, so a real gravitational wave arrives at slightly different times. This arrival-time difference supports the inter-detector correlation analysis.
+The workflow automatically acquires the missing recordings and verifies them against recorded MD5 checksums. The data loader checks finite strain values and the expected sampling frequency. The inspection script also examines data-quality and injection metadata. These checks are not a substitute for a complete detector-quality investigation.
 
-## Black Hole Merger Simulation
+A separate dataset, `data/coalescence_export.csv`, contains the time series exported from the interactive simulation. It is synthetic and is used for physical illustration, not as measured detector strain or a matched-filter template.
 
-The interactive simulation illustrates the inspiral, merger,
-and ringdown of two black holes.
+## Installation
 
-It is developed using HTML, CSS, JavaScript, and WebGL.
+The scientific workflow uses Python 3.11.9, NumPy, SciPy, Matplotlib, pandas, h5py, pytest and Snakemake. Primary Python dependency versions are pinned in `environment.yml`.
 
-The simulation serves as an educational visualization of
-the physical processes behind gravitational waves. Its
-synthetic waveform is not real LIGO measurement data.
+Prerequisites:
 
-As the two black holes orbit each other, gravitational waves carry energy away
-from the system. The orbit shrinks and the black holes orbit faster. In the
-simulation's circular inspiral model, the gravitational-wave frequency is
-$f = \frac{1}{\pi}\sqrt{GM/r^3}$, where $G$ is the gravitational constant,
-$M$ is the total mass, and $r$ is the separation. As $r$ decreases, $f$ rises.
-This rising-frequency signal is called a **chirp**.
+- Git and Conda (or a compatible environment manager).
+- Internet access for initial environment creation and dataset acquisition.
+- Node.js for JavaScript tests.
+- A WebGL-capable browser for the interactive simulation.
+- A LaTeX installation with `latexmk` and the `acmart` document class to build the paper locally.
 
-The **chirp mass** determines how rapidly the frequency rises at a given
-frequency during the inspiral. For black holes of masses $m_1$ and $m_2$,
-the chirp mass is $M_c = (m_1 m_2)^{3/5}/(m_1 + m_2)^{1/5}$.
-In the example simulation export, the masses are 35.98 and 29.02 solar masses,
-giving a chirp mass of about 28.1 solar masses.
-
-The exported time series is analyzed by `simulation/simulation_analysis.py`, which produces `results/figures/simulation_plot.png` and checks that the frequency rises as the separation decreases.
-
-### Requirements
-
-To launch the simulation, you need:
-
-- A modern web browser with WebGL support
-  (Chrome, Firefox, Edge, or Safari).
-- Python 3 for running a local web server.
-- Git for downloading the repository.
-
-Node.js is required only for running the JavaScript tests.
-
-### Downloading the Project
-
-Open a terminal and execute:
+Clone the repository and create the environment:
 
 ```bash
 git clone https://github.com/Newgenzzz/gravitational-wave-analysis.git
 cd gravitational-wave-analysis
-```
-
-Alternatively, download the repository using the
-**Code > Download ZIP** option on GitHub and extract it.
-
-If you have already downloaded the repository, skip
-the cloning step.
-
-### Launching the Simulation
-
-From the root directory of the project, execute:
-
-**Linux / macOS:**
-
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-**Windows:**
-
-```powershell
-py -m http.server 8000 --bind 127.0.0.1
-```
-
-Open the following address in your web browser:
-
-[Launch Simulation](http://localhost:8000/simulation/)
-
-The simulation should now be accessible.
-
-Keep the terminal running while using the simulation.
-
-To stop the local server, return to the terminal and
-press `Ctrl+C`.
-
-### Running Simulation Tests
-
-Make sure Node.js is installed:
-
-```bash
-node --version
-```
-
-From the project root, run:
-
-```bash
-node --test simulation/tests/physics.test.cjs simulation/tests/audio.test.cjs
-```
-
-These tests check selected physics calculations and
-audio-related functionality.
-
-### Troubleshooting
-
-| Problem | Possible solution |
-|---|---|
-| Python command not found | Install Python 3 or activate your Conda environment. |
-| Blank simulation screen | Check WebGL support and browser hardware acceleration. |
-| Address already in use | Replace port 8000 with 8080 in the command and browser URL. |
-| Page not found | Make sure the server was launched from the project root. |
-| No sound | Interact with the simulation and check your browser audio permissions. |
-| Node.js command not found | Install Node.js to run the simulation tests. |
-
-For additional simulation documentation, see the
-[Simulation README](simulation/README.md).
-
-[Back to Table of Contents](#table-of-contents)
-
----
-
-## Scientific Methods
-
-### Fourier Analysis
-
-Welch power spectral density (PSD) estimates are computed for both detectors to characterize the colored LIGO noise floor (`simulation/Noise Analysis/noise_analysis.py`). The analysis uses Hann-windowed segments of 16,384 samples with 8,192 samples of overlap and reports the amplitude spectral density (ASD), $\sqrt{S(f)}$, over the full band and over 20–300 Hz. Median ASD values in the 20–300 Hz and 35–250 Hz bands are summarized in `results/yusuf_noise_analysis/noise_band_summary.csv`.
-
-### Signal Filtering
-
-Zero-phase Butterworth bandpass filtering is implemented with second-order sections and `sosfiltfilt` (`src/signal_filtering.py`). The filtering trials (`simulation/Filtering/`) compare the main 20–300 Hz configuration with a 35–250 Hz alternative, inspect filter order and cutoff choices, and quantify edge effects. Whitening trials (`simulation/Whitening/whitening_trial.py`) divide each Fourier component by the square root of its estimated noise PSD before comparison across detectors.
-
-### Statistical Analysis
-
-To verify that the candidate transient signal observed in the LIGO Hanford (H1) and Livingston (L1) detectors at GPS time $1126259462.422$ ($t = 16.422\text{ s}$ within the $32\text{ s}$ strain segment sampled at $f_s = 4096\text{ Hz}$) represents a genuine astrophysical gravitational-wave event rather than coincidental instrumental noise, we perform a time-coincidence correlation test (`src/statistics.py`).
-
-#### Hypothesis Formulation
-Let $|r|$ denote the absolute Pearson linear correlation coefficient between the whitened, bandpass-filtered ($35\text{–}350\text{ Hz}$, 4th-order Butterworth filter) strain time series $h_{\text{H1}}(t)$ and $h_{\text{L1}}(t)$ within a time window of duration $\Delta t = 0.12\text{ s}$ ($492$ samples) after accounting for the inter-site light-travel propagation delay $\Delta \tau = -6.9\text{ ms}$ (where the wavefront arrives at L1 $6.9\text{ ms}$ prior to H1):
-
-- **Null Hypothesis ($H_0$):** The observed cross-correlation $|r_{\text{event}}|$ between H1 and L1 during the GW150914 event window is consistent with random fluctuations of stationary background detector noise.
-- **Alternative Hypothesis ($H_1$):** The H1 and L1 strain channels exhibit a statistically significant coherent phase-locked waveform at $\Delta \tau = -6.9\text{ ms}$, producing an absolute correlation $|r_{\text{event}}|$ significantly exceeding the background noise distribution ($\alpha = 0.05$).
-
-#### Signal Alignment, Windowing, and Non-Parametric Empirical $p$-Value
-Prior to correlation analysis, both strain channels are spectrally whitened using their Welch Power Spectral Density (PSD) estimates so that low-frequency seismic noise ($35\text{–}60\text{ Hz}$) does not dominate the cross-product, and filtered to the $35\text{–}350\text{ Hz}$ LIGO sensitivity band. The L1 strain array is shifted relative to H1 by $\Delta \tau = -6.9\text{ ms}$ ($-28$ samples at $4096\text{ Hz}$), and we extract:
-1. **Event Window:** A $0.12\text{ s}$ window centered at $t_{\text{event}} = 16.422\text{ s}$, capturing the primary inspiral-merger-ringdown chirp.
-2. **Off-Event Background Noise Windows:** Non-overlapping $0.12\text{ s}$ windows tiled across the remaining segment, excluding $1.0\text{ s}$ at both boundaries (to eliminate filter edge transients) and a $\pm 1.5\text{ s}$ safety buffer around $t_{\text{event}} = 16.422\text{ s}$ (yielding $n = 223$ independent background noise windows).
-
-For each window $i$, we compute:
-$$|r_i| = \left| \frac{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)(y_{i,k} - \bar{y}_i)}{\sqrt{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)^2} \sqrt{\sum_{k=1}^{N} (y_{i,k} - \bar{y}_i)^2}} \right|$$
-
-Because a Shapiro–Wilk normality test rejects Gaussianity for the bounded, right-skewed background distribution $\{|r_i|\}_{i=1}^{223}$ ($p < 0.0001$), we compute a non-parametric empirical $p$-value directly from the background sample:
-$$p_{\text{emp}} = \frac{k}{n}, \qquad p_{\text{upper}} = \frac{k + 1}{n + 1}$$
-where $k$ is the number of background windows satisfying $|r_{\text{noise}, i}| \ge |r_{\text{event}}|$, and $p_{\text{upper}}$ provides the conservative Laplace upper bound when $k = 0$.
-
-### Spectrogram Analysis
-To track how the gravitational-wave signal frequency evolves over time, Short-Time Fourier Transform (STFT) power spectrograms (`scipy.signal.spectrogram`, Hann window, 90% overlap) are computed on 35–350 Hz zero-phase Butterworth bandpass-filtered `H1` and `L1` strain data (`src/spectrogram.py`, using `src.load_data.load_detector` and `src.signal_filtering.butterworth_bandpass`).
-
-Unlike the statistical correlation pipeline (`src/statistics.py`), which applies frequency-domain Power Spectral Density (PSD) whitening (`filter.whitening: true`) prior to cross-detector time-lag correlation, the spectrogram pipeline operates on unwhitened bandpass-filtered strain and normalizes each STFT frequency bin by its off-event temporal median power ($\text{dB}$ excess above background). Per-frequency-bin median normalization equalizes LIGO's strongly colored noise floor and suppresses narrowband stationary instrumental lines while remaining robust against brief non-stationary background glitches.
-
-To prevent signal leakage into the background baseline, the central event region $[-1.5\text{ s},\,+1.5\text{ s}]$ around `GPS 1126259462.422` (`analysis.background_buffer_seconds` in `config.yaml`) and boundary filter transients within `analysis.edge_trim_seconds` ($1.0\text{ s}$) are excluded, and only STFT windows whose full temporal span $[t_k - T_{\text{win}}/2,\, t_k + T_{\text{win}}/2]$ does not overlap the excluded regions are used to estimate the background median. Two window lengths are compared locally (`results/figures/`):
-- **Short window (`nperseg = 256`, 62.5 ms, $\Delta f = 16.0\text{ Hz}$):** `results/figures/spectrogram_gw150914_short_win256.png`
-- **Long window (`nperseg = 1024`, 250.0 ms, $\Delta f = 4.0\text{ Hz}$):** `results/figures/spectrogram_gw150914_long_win1024.png`
-
-## Results and Discussion
-
-### Noise Characterization and Filtering
-
-Welch ASD estimates for the full 32-second records are summarized below; values are median ASD in units of $10^{-24}$ strain$/\sqrt{\mathrm{Hz}}$:
-
-| Band (Hz) | H1 | L1 | L1/H1 |
-| :--- | ---: | ---: | ---: |
-| 20–300 | 8.524 | 8.998 | 1.056 |
-| 35–250 | 8.406 | 9.161 | 1.090 |
-
-Livingston has a slightly higher median ASD than Hanford in both bands. In the separate 20–300 Hz bandpass trial, the standard deviation of the calibrated H1 series decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$; for L1 it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$. These are whole-record amplitude statistics, not signal-to-noise estimates.
-
-### Detector Comparison
-
-The raw H1 and L1 strain series are compared in `results/detector_comparison/raw_strain_h1_l1.png`. Both calibrated records are dominated by low-frequency noise, which motivates the filtering and whitening stages. The data-quality and injection masks are inspected separately by `simulation/inspect_ligo_data.py`.
-
-### Time-Frequency Spectrogram Comparison (GW150914)
-Both `H1` and `L1` spectrograms exhibit a concentrated burst of excess power above the stationary spectral background aligned with the GW150914 coalescence reference time (`GPS 1126259462.422`), illustrating the fundamental STFT time-frequency uncertainty trade-off ($\Delta t \cdot \Delta f \gtrsim \frac{1}{4\pi}$):
-- **Short analysis window (`nperseg = 256`, 62.5 ms, $\Delta f = 16.0\text{ Hz}$):** Confines the merger transient tightly in time within roughly $\pm 0.04\text{ s}$ of `GPS 1126259462.422` in both detectors (reaching $\sim 12\text{–}14\text{ dB}$ normalized excess power in `H1` and $\sim 10\text{–}13\text{ dB}$ in `L1`), but smears energy vertically across $\sim 60\text{–}260\text{ Hz}$ so the upward chirp sweep appears nearly vertical.
-- **Long analysis window (`nperseg = 1024`, 250.0 ms, $\Delta f = 4.0\text{ Hz}$):** Provides four times finer frequency spacing, separating lower-frequency inspiral power ($\sim 40\text{–}100\text{ Hz}$ just before $t = 0$) from higher-frequency merger power ($\sim 130\text{–}250\text{ Hz}$), at the cost of smearing the transient horizontally across roughly $\pm 0.13\text{ s}$ because a single $250\text{ ms}$ window spans the entire late inspiral and merger.
-
-### Statistical Coincidence Results (GW150914)
-
-The summary statistics comparing the GW150914 event window against the $n = 223$ off-event background noise windows are saved in `results/tables/statistics_summary.csv` and summarized below:
-
-| Metric | Value |
-| :--- | :--- |
-| Analysis Window Length ($\Delta t$) | $0.12\text{ s}$ ($492$ samples) |
-| Applied Inter-Detector Time Shift ($\Delta \tau$) | $-6.90\text{ ms}$ |
-| **Event Window Correlation ($|r_{\text{event}}|$)** | **$0.7181$** |
-| Background Noise Windows Count ($n$) | $223$ |
-| Background Noise Mean $\pm$ SD | $0.0933 \pm 0.0707$ |
-| Background Noise Median | $0.0775$ |
-| Background Noise Maximum ($|r_{\text{max}}|$) | $0.3226$ |
-| Shapiro–Wilk Normality Test ($p_{\text{Shapiro}}$) | $< 0.0001$ |
-| Windows Exceeding Event ($k$) | $0$ of $223$ |
-| **Empirical $p$-Value ($p_{\text{emp}}$)** | **$0.0000$ ($p < 0.0045$)** |
-
-![GW150914 Event Window vs. Background Noise Correlation](results/figures/event_vs_background.png)
-*Figure 1: Distribution of absolute Pearson correlation coefficients $|r|$ across $n = 223$ off-event background noise windows compared with the GW150914 event window ($|r| = 0.7181$, $p < 0.0045$).*
-
-- **Strong Coherent Signal at Physical Lag:** At $\Delta \tau = -6.9\text{ ms}$, H1 and L1 exhibit a strong linear correlation of $|r_{\text{event}}| = 0.7181$, exceeding the background noise mean ($0.0933 \pm 0.0707$) by more than $8.8$ standard deviations and more than doubling the maximum background correlation ($0.3226$). Reversing the sign of the delay ($\Delta \tau = +6.9\text{ ms}$) reduces the event-window correlation to $|r| = 0.0532$ ($p = 0.7130$), confirming directional propagation from Livingston to Hanford.
-- **Rejection of the Null Hypothesis:** Zero out of $223$ background noise windows reached or exceeded $|r_{\text{event}}| = 0.7181$, yielding $p_{\text{emp}} = 0.0000$ with a conservative upper bound of $p < 0.0045$ ($\frac{1}{224}$). Since $p < 0.0045 \ll \alpha = 0.05$, we reject $H_0$.
-
-## Repository Structure
-
-```text
-gravitational-wave-analysis/
-├── simulation/       # Interactive black hole simulation
-│   ├── css/          # Styling
-│   ├── js/           # Physics and visualization
-│   ├── tests/        # JavaScript tests
-│   ├── index.html    # Simulation entry point
-│   └── README.md
-├── src/              # Python scientific analysis
-├── tests/            # Python tests
-├── data/             # Scientific datasets
-│   ├── raw/
-│   └── processed/
-├── results/          # Generated scientific outputs
-│   ├── figures/
-│   └── tables/
-├── paper/            # Scientific paper
-├── README.md
-└── .gitignore
-```
-
-## Installation and Requirements
-
-The scientific Python environment is pinned in `environment.yml`:
-
-```bash
 conda env create -f environment.yml
 conda activate gw-analysis
 ```
 
-The interactive simulation needs a modern browser and Python 3 for the local web server; Node.js is needed for the JavaScript tests. The raw GW150914 files are downloaded and checksum-verified automatically by the `download_data` Snakemake rule.
+If the environment already exists, activate it instead of creating it again. Confirm the active Python and Snakemake installations:
 
-## Reproducing the Results
+```bash
+python --version
+snakemake --version
+```
 
-From the repository root, after activating the environment:
+The environment specifies Python 3.11.9 and Snakemake 8.25.5. If your shell still resolves Python to the system interpreter after activation, check `command -v python` and your PATH ordering. On Bash-compatible shells, `export PATH="$CONDA_PREFIX/bin:$PATH"` can restore the correct priority for the current session.
+
+## Reproducing the analysis
+
+From the repository root, with the environment active:
 
 ```bash
 snakemake --cores 1
 ```
 
-This runs the full analysis workflow: dataset acquisition and verification, synthetic inspiral analysis, noise characterization, filtering and whitening trials, detector comparison, statistical correlation, and the short- and long-window STFT spectrograms. Generated figures and tables are written under `results/`.
+Snakemake manages the analysis dependencies and generates the declared outputs. The workflow covers data acquisition, synthetic inspiral analysis, detector comparison, spectral noise characterization, filter design and comparison, whitening trials, inter-detector correlation and both spectrogram window sizes.
 
-The manuscript is built with:
+To inspect the execution plan without running the analysis:
 
 ```bash
-cd paper
-latexmk -pdf main.tex
+snakemake --cores 1 -n
 ```
 
-## Running Tests
+Analysis settings, including the event reference time, correlation lag, frequency band and background exclusions, are centralized in `config.yaml`. The individual experiments use their documented parameters; in particular, the filtering comparison and correlation analysis use different frequency bands.
 
-- Python tests:
+Generated results are stored under `results/`. The main outputs used in the paper are:
 
-  ```bash
-  python -m pytest -q
-  ```
+| Output | Description |
+| --- | --- |
+| `results/figures/simulation_plot.png` | Synthetic waveform and frequency evolution |
+| `results/noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
+| `results/noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
+| `results/figures/spectrogram_gw150914_short_win256.png` | Short-window spectrograms |
+| `results/figures/spectrogram_gw150914_long_win1024.png` | Long-window spectrograms |
+| `results/figures/event_vs_background.png` | Event correlation compared with background windows |
+| `results/tables/statistics_summary.csv` | Numerical correlation results |
 
-- JavaScript simulation tests:
+Generated files may not be present immediately after cloning the repository. Run Snakemake before attempting to open them. Older output directories from previous runs should not be confused with the current workflow outputs.
 
-  ```bash
-  node --test simulation/tests/physics.test.cjs simulation/tests/audio.test.cjs
-  ```
+## Interactive simulation
 
-## Team Contributions
+The interactive simulation is implemented in HTML, CSS, JavaScript and WebGL. It illustrates the inspiral of two black holes and appends an illustrative ringdown after the prescribed strong-field cutoff. It does not numerically solve the full relativistic merger.
 
-- **A. Habibzada (integration):** Interactive simulation, workflow integration, shared configuration, automated tests, and manuscript assembly.
-- **R. Jabrayilov (CE1):** Inspiral physics, the synthetic waveform export, and the simulation analysis and plot.
-- **Y. Shekerov (CE2):** Spectral noise analysis, Butterworth filtering and band comparisons, whitening trials, and the corresponding results.
-- **A. Sidorov (CE3):** Inter-detector alignment, whitening integration, sliding-window Pearson correlation, empirical rank statistic, and statistical tests.
-- **I. Talibov (GE):** GWOSC data loading and validation, raw-strain inspection, and the H1–L1 detector comparison.
-- **M. Quliyev (PE):** STFT spectrogram pipeline, event-free background normalization, window-size comparison figures, tests, and spectrogram interpretation.
+For Linux or macOS, start a local server from the repository root:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+On Windows, use:
+
+```powershell
+py -m http.server 8000 --bind 127.0.0.1
+```
+
+Open **[http://localhost:8000/simulation/](http://localhost:8000/simulation/)** in a modern browser. Keep the server running while using the simulation; press `Ctrl+C` to stop it.
+
+If the page is blank, check WebGL support and browser hardware acceleration. If port 8000 is occupied, use another port, such as 8080, in both the command and the browser address. Audio may require an initial interaction with the page.
+
+See the [simulation documentation](simulation/README.md) for additional details.
+
+## Scientific methods
+
+### Physical model
+
+For a circular binary with masses $m_1$ and $m_2$, total mass $M=m_1+m_2$ and orbital separation $r$, the leading-order gravitational-wave frequency is
+
+$$
+f_{\mathrm{GW}}=\frac{1}{\pi}\sqrt{\frac{GM}{r^3}}.
+$$
+
+The circular-orbit quadrupole approximation [3] gives the separation evolution
+
+$$
+\frac{dr}{dt}=-\frac{64G^3m_1m_2M}{5c^5r^3}.
+$$
+
+As gravitational radiation removes orbital energy, the separation decreases and the frequency increases, producing a chirp. The chirp mass is
+
+$$
+\mathcal{M}=\frac{(m_1m_2)^{3/5}}{(m_1+m_2)^{1/5}}.
+$$
+
+The example simulation export uses component masses of approximately 35.98 and 29.02 solar masses. The corresponding chirp mass is approximately 28.1 solar masses. The script `simulation/simulation_analysis.py` analyzes the exported waveform and frequency evolution. Its normalized waveform is not a calibrated prediction of the measured LIGO strain.
+
+### Noise characterization and filtering
+
+The measured strain can be represented schematically as $s_i(t)=h_i(t)+n_i(t)$, where $h_i$ is the detector response to the gravitational-wave signal and $n_i$ is noise.
+
+The spectral noise analysis uses Welch PSD estimates with Hann windows of 16,384 samples and 8,192 samples of overlap. The amplitude spectral density (ASD) is the square root of the PSD. The full 32-second recordings are used, so these estimates include the event.
+
+The Butterworth filtering experiments compare 20–300 Hz and 35–250 Hz passbands. The filter is implemented in second-order sections and applied forward and backward using SciPy's `sosfiltfilt` to avoid net phase delay. The design parameter is `N=4`, corresponding to an eighth-order bandpass before the forward-backward application. Filter design, cutoff choices and edge effects are examined separately.
+
+For the correlation experiment, the detectors are whitened before applying a 35–350 Hz bandpass. Whitening divides Fourier components by the square root of the estimated noise PSD, reducing the dominance of frequencies with higher noise power. The correlation-stage Welch PSD uses 4096-sample Hann windows with half-window overlap. The resulting whitened waveform is no longer calibrated strain.
+
+### Time-frequency analysis
+
+The spectrogram module (`src/spectrogram.py`) applies the 35–350 Hz bandpass to unwhitened strain and computes power spectrograms using Hann windows and approximately 90% overlap.
+
+| Window | Samples | Duration | Fourier-bin spacing |
+| --- | ---: | ---: | ---: |
+| Short | 256 | 62.5 ms | 16 Hz |
+| Long | 1024 | 250 ms | 4 Hz |
+
+The duration is $N/f_s$ and the Fourier-bin spacing is $f_s/N$. Bin spacing is not the same as the full spectral resolving power of the Hann window.
+
+Each frequency bin is normalized by the median power across eligible background STFT windows. The background excludes the central event region (±1.5 s) and the one-second boundary regions, accounting for the full duration of each STFT window. The displayed power ratio is
+
+$$
+10\log_{10}\left(\frac{P}{P_{\mathrm{med}}}\right).
+$$
+
+This relative-power normalization differs from the PSD whitening used by the correlation module. Each detector is normalized independently.
+
+### Inter-detector correlation
+
+The statistical analysis (`src/statistics.py`) compares the similarity of the two whitened, bandpass-filtered recordings at the known event time with the similarity measured in nearby background windows.
+
+The configured lag is −6.9 ms, corresponding to Livingston receiving the signal earlier than Hanford under the adopted sign convention. At 4096 Hz this is rounded to −28 samples, giving an applied lag of approximately −6.84 ms. Non-overlapping ends are discarded.
+
+The event window contains 492 samples (approximately 0.12 s). Background windows use the same length and lag, excluding one second at each aligned boundary and a ±1.5 s region around the event. Background windows do not overlap, although their statistical independence is not established.
+
+For paired samples $x_j$ and $y_j$, the similarity statistic is the absolute Pearson correlation coefficient:
+
+$$
+R=\left|\frac{\sum_j(x_j-\bar{x})(y_j-\bar{y})}{\sqrt{\sum_j(x_j-\bar{x})^2\sum_j(y_j-\bar{y})^2}}\right|.
+$$
+
+The absolute value accommodates either relative polarity. Let $B$ be the number of background windows and $k$ the number with $R$ at least as large as the event statistic. We report the observed exceedance fraction and the add-one rank statistic:
+
+$$
+\frac{k}{B},\qquad q=\frac{k+1}{B+1}.
+$$
+
+The add-one statistic provides a nonzero descriptive comparison when no background window exceeds the event. It is not treated as a calibrated detection probability or a confidence bound. A Shapiro–Wilk test is also applied to the background correlation values as a diagnostic of normality; it is not needed to compute the rank statistic.
+
+## Results
+
+The values below correspond to the recorded analysis outputs and the numerical results reported in the manuscript.
+
+### Noise characterization
+
+Median ASD values from the 32-second recordings, in units of $10^{-24}$ strain per square root hertz:
+
+| Frequency band | H1 | L1 | L1/H1 |
+| --- | ---: | ---: | ---: |
+| 20–300 Hz | 8.524 | 8.998 | 1.056 |
+| 35–250 Hz | 8.406 | 9.161 | 1.090 |
+
+Livingston has a slightly higher median ASD within both bands in this particular recording. In the separate 20–300 Hz filtering trial, the whole-record strain standard deviations changed as follows:
+
+| Detector | Before filtering | After filtering |
+| --- | ---: | ---: |
+| H1 | $2.20\times10^{-19}$ | $1.55\times10^{-21}$ |
+| L1 | $2.34\times10^{-19}$ | $2.36\times10^{-21}$ |
+
+The decrease indicates that much of the original variation lies outside the retained frequency band. It does not by itself measure an improvement in signal-to-noise ratio.
+
+### Time-frequency structure
+
+The spectrogram comparison shows enhanced transient power near the known event time in both detectors. The short window provides better temporal localization, while the long window provides more closely spaced frequency bins at the cost of spreading the transient over a longer interval. This illustrates the time-frequency trade-off.
+
+After reproducing the workflow, inspect the [short-window spectrogram](results/figures/spectrogram_gw150914_short_win256.png) and [long-window spectrogram](results/figures/spectrogram_gw150914_long_win1024.png) locally. The color scale represents power relative to the per-detector spectral median, not absolute strain power or SNR.
+
+### Event versus background
+
+| Statistic | Value |
+| --- | ---: |
+| Configured lag | −6.9 ms |
+| Applied lag | −6.84 ms |
+| Window duration | 0.12 s |
+| **Event absolute Pearson correlation** | **0.7181** |
+| Background windows | 223 |
+| Background mean | 0.0933 |
+| Background standard deviation | 0.0707 |
+| Background median | 0.0775 |
+| Background maximum | 0.3226 |
+| Background exceedances | 0 of 223 |
+| Observed exceedance fraction | 0 |
+| Add-one rank statistic | 0.0045 (rounded) |
+
+The event correlation is larger than every sampled background correlation. The observed exceedance fraction is zero and the add-one statistic is $1/224\approx0.00446$. This is evidence of unusually strong inter-detector resemblance within the selected data segment, consistent with the known event. It does not establish that the true exceedance probability is zero or below 0.0045.
+
+The Shapiro–Wilk p-value is reported as 0.0000 after rounding in the generated CSV (less than 0.0001). The exact unrounded value is not available in that output. Under the test assumptions, this is evidence against a normal model for the background correlation distribution.
+
+The corresponding histogram is generated at `results/figures/event_vs_background.png`. Its source values are recorded in `results/tables/statistics_summary.csv`.
 
 ## Limitations
 
-- **Sample Size Resolution in Statistical Testing:** Because the public GWOSC strain segment spans $32\text{ s}$, dividing the off-event region into non-overlapping $0.12\text{ s}$ windows limits the empirical $p$-value resolution to $1 / (n + 1) \approx 0.0045$. Extending background estimation via time-slide analysis across multi-hour LIGO observing runs would enable tighter significance bounds (e.g., $> 5\sigma$).
-- **Independent detector normalization:** `H1` and `L1` spectrograms are normalized independently against each detector's own background median rather than combined coherently, discarding cross-detector phase consistency and the $\sim 6.9\text{ ms}$ inter-detector propagation delay.
-- **Color-scale clipping:** Clamping normalized excess power to $[0,\,14]\text{ dB}$ suppresses sub-median noise troughs and saturates bright peaks above $14\text{ dB}$, improving visual contrast of the chirp track while masking true peak signal-to-noise ratios.
-- **Spectral interpolation and window overlap:** Using 90% STFT overlap together with Gouraud shading (`shading="gouraud"`) interpolates discrete time-frequency cells into smooth contours, which can visually suggest finer time-frequency localization than the true resolution limit set by the analysis window duration.
-- **No standalone detection significance:** Single-event time-frequency spectrograms serve as qualitative diagnostic visualizations and do not by themselves establish statistical detection significance or false-alarm probability; quantitative significance requires coherent multi-detector correlation against time-shifted background trials (`src/statistics.py`).
+- **Known event and selected settings:** The event time, alignment lag and analysis band are informed by prior observations. The analysis is a case study, not a blind search for unknown events.
+- **Finite local background:** Only 223 background windows are available. Non-overlap does not guarantee independence, and filtering and shared noise conditions may introduce dependencies. The add-one rank statistic cannot be converted into LIGO's original detection significance or a search-wide false-alarm rate.
+- **Noise estimation:** The PSD used for whitening includes the event, and the data-quality and injection metadata have not been exhaustively investigated.
+- **Spectrogram normalization:** Independently normalized detectors cannot be compared by absolute power using their colors. The 0–14 dB display range clips sub-median values and bright peaks; Gouraud interpolation smooths the displayed cells without adding information or improving resolution.
+- **Synthetic physics:** The circular, leading-order inspiral approximation becomes inadequate near merger. The appended ringdown is illustrative; the model is not used to infer astrophysical parameters from the measured data.
+
+Future extensions could use longer off-event data, time-shifted detector pairs and predefined sensitivity comparisons across passbands, whitening settings and window lengths. These would provide a more extensive evaluation of the influence of noise and analysis choices.
+
+## Running tests
+
+With the Conda environment active, run from the repository root:
+
+```bash
+python -m pytest -q
+node --test simulation/tests/*.test.cjs
+```
+
+In the latest reported local verification, **17 Python tests and 5 JavaScript tests passed**. The Python run emitted 13 dependency deprecation warnings from Matplotlib/Pyparsing but no test failures. The JavaScript tests cover selected physics calculations, deterministic CSV generation, waveform continuity, playback and audio behavior.
+
+A successful Snakemake dry run indicates that requested outputs are present and considered up to date; it is not, on its own, proof of a fresh end-to-end reproduction. A full reproduction should be checked separately on a clean checkout.
+
+## Building the paper
+
+The manuscript uses the course's ACM two-column LaTeX template. Run the analysis first, then copy the generated plots into the paper directory. From the repository root:
+
+```bash
+mkdir -p paper/figures
+cp results/noise_analysis/asd_20_300_hz.png paper/figures/
+cp results/figures/simulation_plot.png paper/figures/
+cp results/figures/spectrogram_gw150914_short_win256.png paper/figures/
+cp results/figures/spectrogram_gw150914_long_win1024.png paper/figures/
+cp results/figures/event_vs_background.png paper/figures/
+cd paper
+latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+```
+
+The compiled manuscript is `paper/main.pdf` (relative to the repository root). The analysis workflow generates the scientific outputs; manuscript assembly is a separate LaTeX step. Check that all five figures are loaded and that the paper meets the course page limit.
+
+## Repository structure
+
+```text
+gravitational-wave-analysis/
+├── config.yaml             # Shared analysis configuration
+├── environment.yml         # Pinned Python dependencies
+├── Snakefile               # Scientific workflow
+├── simulation/             # Interactive simulation and analysis experiments
+│   ├── css/
+│   ├── js/
+│   ├── tests/              # JavaScript tests
+│   ├── index.html
+│   └── README.md
+├── src/                    # Shared Python analysis modules
+├── tests/                  # Python tests
+├── data/                   # Synthetic export and local detector data
+│   ├── raw/
+│   └── processed/
+├── results/                # Generated figures and tables
+├── paper/                  # LaTeX manuscript and figures
+├── README.md
+├── .gitignore
+└── LICENSE
+```
+
+## Team contributions
+
+| Member | Contribution |
+| --- | --- |
+| A. Habibzada (CS) | Interactive simulation, shared configuration, workflow integration, automated tests, and writing and assembling the report |
+| R. Jabrayilov (CE1) | Inspiral physics, synthetic waveform export, simulation analysis and plot |
+| Y. Shekerov (CE2) | Spectral noise analysis, Butterworth filtering, frequency-band comparisons and whitening trials |
+| A. Sidorov (CE3) | Inter-detector alignment, whitening integration, windowed Pearson correlation, rank statistic and statistical tests |
+| I. Talibov (GE) | GWOSC data loading and validation, raw-strain inspection and detector comparison |
+| M. Quliyev (PE) | STFT pipeline, event-free background normalization, window-size comparison, tests and spectrogram interpretation |
+
+## AI use disclosure
+
+- **ChatGPT:** Used for scientific explanations, project planning, code review and debugging discussions, writing guidance, report organization, preparation of a reference manuscript, LaTeX formatting, technical revision and editorial feedback. ChatGPT also assisted with restructuring this README and correcting its statistical interpretation.
+- **Gemini:** Used during development and debugging of `src/statistics.py` and `tests/test_statistics.py`, including defensive input validation, array-index and PSD-floor safeguards, whitening integration and pytest test scaffolding, as documented by the statistical analysis contributor.
+
+The disclosure describes the assistance documented so far. Each contributor should confirm its completeness and the accuracy of their reported contribution before submission, and the final manuscript must comply with the course's academic integrity policy.
 
 ## References
 
-- Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
-- [Gravitational Wave Open Science Center — GW150914](https://gwosc.org/events/GW150914/)
-
-## AI Use Disclosure
-
-- **Statistical Analysis (`src/statistics.py`, `tests/test_statistics.py`):** In accordance with course academic integrity guidelines, an AI assistant (Gemini) was used during code development and debugging to structure defensive input validation (`ValueError` boundary checks), array-clamping safeguards (`max`/`min` index bounds in window extraction and PSD floor clamping), spectral whitening integration (`_whiten_strain`), and `pytest` unit-test boilerplate. All statistical hypotheses, methodological choices, parameter settings, and physical interpretations were verified and validated by the author.
+1. Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
+2. [Gravitational Wave Open Science Center — GW150914 event data](https://gwosc.org/events/GW150914/).
+3. Peters, P. C. (1964). [Gravitational Radiation and the Motion of Two Point Masses](https://doi.org/10.1103/PhysRev.136.B1224). *Physical Review*, 136, B1224–B1232.
+4. Abbott, B. P., et al. (2020). [A guide to LIGO–Virgo detector noise and extraction of transient gravitational-wave signals](https://doi.org/10.1088/1361-6382/ab685e). *Classical and Quantum Gravity*, 37, 055002.
+5. [GWOSC — Signal processing with GW150914 open data](https://gwosc.org/s/events/GW150914/GW150914_tutorial.html).
+6. Virtanen, P., et al. (2020). [SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python](https://doi.org/10.1038/s41592-019-0686-2). *Nature Methods*, 17, 261–272.
 
 ## License
 
-[Back to Table of Contents](#table-of-contents)
+See [LICENSE](LICENSE) for the repository's software license. The GWOSC data are provided separately under the data provider's applicable terms.

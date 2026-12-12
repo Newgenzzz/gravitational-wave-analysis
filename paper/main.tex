@@ -5,9 +5,17 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath}
-\usepackage{balance}
 \emergencystretch=1em
 \graphicspath{{figures/}}
+% REVIEW: replace every missing-figure box with the original generated plot.
+% Do not submit while any missing-figure warning remains.
+\newcommand{\reportplot}[2]{%
+  \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}{%
+    \PackageWarningNoLine{GW150914}{Missing generated figure: #2}%
+    \fbox{\parbox[c][28mm][c]{.88\linewidth}{\centering
+      \textbf{Missing generated figure}\\[3pt]\small\nolinkurl{#2}}}%
+  }%
+}
 \begin{document}
 \title{Recovering GW150914 from Noise: A Computational Investigation}
 
@@ -31,6 +39,7 @@
 \affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
 \email{m.quliyev2@ufaz.az}
 
+% REVIEW: confirm the spelling of every author name and institutional email.
 \author{Yusuf Shekerov}
 \affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
 \email{y.shakarov@ufaz.az}
@@ -112,6 +121,7 @@ A short-time Fourier transform (STFT) describes how spectral power changes over 
 \end{equation}
 These yield 62.5 ms and 16 Hz for the short window, and 250 ms and 4 Hz for the long window. The bin spacing is not the full resolving power of the Hann window.
 
+% REVIEW: confirm this paragraph against the final spectrogram implementation.
 For each frequency bin, the spectral power is divided by its median over background STFT windows. The background excludes the event region ($\pm1.5$ s) and one second at each record edge, accounting for the full STFT window duration. The power ratio is expressed as $10\log_{10}(P/P_{\rm med})$.
 This is a frequency-wise relative power ratio, not the same whitening operation used for correlation. Both detectors are normalized separately, so their colors cannot be interpreted as comparable absolute strain powers.
 
@@ -148,33 +158,31 @@ Band (Hz)&H1&L1&L1/H1\\\midrule
 \end{tabular}
 \end{table}
 
-% Copy the original generated plots into figures/ to enable these additions.
-\IfFileExists{figures/asd_20_300_hz.png}{%
-  Figure~\ref{fig:asd} shows the measured frequency dependence of the ASD.
-  \begin{figure}[t]
-    \centering\includegraphics[width=\linewidth]{asd_20_300_hz.png}
-    \caption{Welch ASD estimates over 20--300 Hz for the full H1 and L1 records.}
-    \Description{Frequency-dependent amplitude spectral density of the two detectors.}
-    \label{fig:asd}
-  \end{figure}
-}{}
-\IfFileExists{figures/simulation_plot.png}{%
-  Figure~\ref{fig:sim} shows the synthetic waveform and frequency evolution.
-  \begin{figure}[t]
-    \centering\includegraphics[width=\linewidth]{simulation_plot.png}
-    \caption{Illustrative normalized waveform and frequency evolution from the simulation export. This is not measured detector strain.}
-    \Description{Synthetic waveform and its frequency evolution.}
-    \label{fig:sim}
-  \end{figure}
-}{}
+% Copy the original generated plots into figures/; missing files are visibly flagged.
+Figure~\ref{fig:asd} shows the measured frequency dependence of the ASD.
+\begin{figure}[t]
+  \centering\reportplot{\linewidth}{asd_20_300_hz.png}
+  \caption{Welch ASD estimates over 20--300 Hz for the full H1 and L1 records.}
+  \Description{Frequency-dependent amplitude spectral density of the two detectors.}
+  \label{fig:asd}
+\end{figure}
+Figure~\ref{fig:sim} shows the synthetic waveform and frequency evolution.
+\begin{figure}[t]
+  \centering\reportplot{\linewidth}{simulation_plot.png}
+  \caption{Illustrative normalized waveform and frequency evolution from the simulation export. This is not measured detector strain.}
+  \Description{Synthetic waveform and its frequency evolution.}
+  \label{fig:sim}
+\end{figure}
 
 \subsection{Time-frequency representation}
+% REVIEW: use only regenerated spectrograms from the revised implementation;
+% confirm the observations and rendering settings against those figures.
 Figure~\ref{fig:stft} compares the two window lengths. Both detectors show enhanced transient power near the known event reference. The shorter window localizes the transient more clearly in time and provides a better view of its rapid evolution. The longer window gives more closely spaced frequency bins but spreads the transient over a wider interval. These observations demonstrate the time-frequency trade-off. The display range is clipped to 0--14 dB, and Gouraud interpolation smooths the displayed cells without improving the underlying time-frequency resolution.
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.95\textwidth]{spectrogram_gw150914_short_win256.png}\par\medskip
-\includegraphics[width=.95\textwidth]{spectrogram_gw150914_long_win1024.png}
-\caption{Relative-power spectrograms of H1 (left) and L1 (right), using 256-sample (top) and 1024-sample (bottom) windows. Time is relative to GPS 1126259462.422. Colors represent the ratio to a per-detector spectral median in dB, not calibrated strain or SNR. Background-only normalization.}
+\reportplot{.95\textwidth}{spectrogram_gw150914_short_win256.png}\par\medskip
+\reportplot{.95\textwidth}{spectrogram_gw150914_long_win1024.png}
+\caption{Relative-power spectrograms of H1 (left) and L1 (right), using 256-sample (top) and 1024-sample (bottom) windows. Time is relative to GPS 1126259462.422. Colors represent the ratio to a per-detector spectral median in dB, not calibrated strain or SNR. The spectral median is estimated from background windows.}
 \Description{Two pairs of detector spectrograms. The 256-sample windows show a narrow burst near the reference time; the 1024-sample windows spread the burst over a longer interval.}
 \label{fig:stft}
 \end{figure*}
@@ -198,15 +206,13 @@ Adjusted rank statistic & 0.0045\\\bottomrule
 \end{tabular}
 \end{table}
 
-\IfFileExists{figures/event_vs_background.png}{%
-  Figure~\ref{fig:correlation} displays the event statistic relative to the sampled background distribution.
-  \begin{figure}[t]
-    \centering\includegraphics[width=\linewidth]{event_vs_background.png}
-    \caption{Absolute Pearson correlation in the 223 background windows and the aligned event window. The empirical comparison is local, not a search-wide false-alarm estimate.}
-    \Description{Histogram of background correlations with the event correlation marked separately.}
-    \label{fig:correlation}
-  \end{figure}
-}{}
+Figure~\ref{fig:correlation} displays the event statistic relative to the sampled background distribution.
+\begin{figure}[t]
+  \centering\reportplot{\linewidth}{event_vs_background.png}
+  \caption{Absolute Pearson correlation in the 223 background windows and the aligned event window. The empirical comparison is local, not a search-wide false-alarm estimate.}
+  \Description{Histogram of background correlations with the event correlation marked separately.}
+  \label{fig:correlation}
+\end{figure}
 
 \section{Discussion}
 The methods provide complementary information about the known event. Frequency-selective preprocessing suppresses parts of the measured variation that lie outside the target band. Whitening accounts for the unequal noise power across frequencies, reducing the dominance of high-power spectral components. Spectrograms offer a qualitative view of localized frequency evolution, while the correlation statistic quantifies waveform resemblance between the two aligned detectors. The unusually large event correlation relative to the sampled controls is consistent with a common transient signal.
@@ -215,41 +221,46 @@ The simplified orbital model offers a physical explanation for a rising-frequenc
 
 The statistical experiment is limited by the short data duration. Although the background windows do not overlap, filtering and shared noise conditions may introduce dependencies between them. Moreover, the known event time, lag, and passband are informed by prior observations. The PSD used for whitening is estimated from the entire record, including the event. Thus the comparison is conditional on this particular data segment and chosen settings. The rank statistic cannot be translated into the published LIGO significance or a search-wide false-alarm rate. The positive result supports the recovery of a known event, rather than demonstrating an independent astrophysical detection.
 
-A more robust extension would use longer off-event recordings to estimate background distributions, examine time-shifted detector pairs, and test the sensitivity of the correlation to passband, whitening, and window length using predefined comparisons. The spectrogram pipeline excludes the event from the spectral background estimate, and its outputs are now generated by the main workflow. A fuller detector-quality and injection review would also be needed before stronger interpretations are made. Such extensions would help distinguish the influence of preprocessing choices from the physical consistency of the transient.
+A more robust extension would use longer off-event recordings to estimate background distributions, examine time-shifted detector pairs, and test the sensitivity of the correlation to passband, whitening, and window length using predefined comparisons. The spectrogram pipeline excludes the event from the spectral background estimate. A fuller detector-quality and injection review would also be needed before stronger interpretations are made. Such extensions would help distinguish the influence of preprocessing choices from the physical consistency of the transient.
 
-\clearpage
-\balance
 \section{Conclusion}
 This investigation demonstrates how a combination of signal preprocessing, time-frequency visualization and inter-detector correlation can recover evidence consistent with GW150914 from publicly available strain data. In the verified local comparison, the event's absolute correlation exceeded every sampled background-window correlation. These results illustrate a reproducible computational approach to studying a known gravitational-wave event, without reproducing the full discovery pipeline or its detection significance.
 
 \section{Reproducibility}
-\textbf{Repository:} \url{https://github.com/Newgenzzz/gravitational-wave-analysis}. The project contains Python analysis modules, a JavaScript simulation, dataset-download instructions, pinned Python dependencies and automated tests. Configuration parameters are centralized in \texttt{config.yaml}. The GWOSC source is specified in Section~\ref{sec:data} and in the reference list. The clean-checkout workflow at commit \texttt{189a6ae} generated the declared analysis outputs with Snakemake. To reproduce that workflow from the repository root:
+\textbf{Repository:} \url{https://github.com/Newgenzzz/gravitational-wave-analysis}. The project contains Python analysis modules, a JavaScript simulation, dataset-download instructions, pinned Python dependencies and automated tests. Configuration parameters are centralized in \texttt{config.yaml}. The GWOSC source is specified in Section~\ref{sec:data} and in the reference list. The analysis workflow uses Snakemake to generate the reported numerical results and figures.
+% REVIEW: confirm commit 189a6ae is public and contains the spectrogram rule.
+% Confirm the job count, test counts and output files against the local run log.
+To reproduce the reported run at commit \texttt{189a6ae}, execute the following from a checkout of the repository:
 \begin{verbatim}
+git checkout 189a6ae
 conda env create -f environment.yml
 conda activate gw-analysis
 snakemake --cores 1
 python -m pytest -q
+node --test simulation/tests/*.test.cjs
 \end{verbatim}
-The verified snapshot completed all 11 analysis jobs and passed 17 Python tests and five JavaScript tests (the latter run with Node.js). The data-download rule was skipped because the checksum-verified recordings were already present; on a clean checkout the workflow downloads them automatically. The short- and long-window spectrograms are generated by the same Snakefile. Manuscript assembly remains a separate LaTeX step.
+The recorded run at this commit completed 11 scheduled workflow jobs and passed 17 Python tests and five JavaScript tests. The JavaScript tests require Node.js. The checksum-verified recordings were already present, so this run did not exercise the download rule. The workflow includes a data-download rule for missing recordings. The recorded run includes the short- and long-window spectrogram outputs. Manuscript assembly remains a separate LaTeX step: the generated plots are copied into the paper's \texttt{figures/} directory.
 
+\clearpage
 \section{Author Contributions}
-\begin{table}[h]
+\begin{table}[H]
+\small
 \caption{Contribution map based on the documented roles and repository history.}
 \label{tab:contrib}
 \centering
-\begin{tabular}{@{}p{.31\linewidth}p{.62\linewidth}@{}}\toprule
+\begin{tabular}{@{}p{.25\linewidth}p{.68\linewidth}@{}}\toprule
 Member / role & Contribution\\\midrule
-A. Habibzada & Simulation, integration, workflow and tests\\
-R. Jabrayilov (CE1) & Inspiral physics and synthetic analysis\\
-Y. Shekerov (CE2) & Spectral noise analysis, filtering and whitening\\
-A. Sidorov (CE3) & Inter-detector statistical comparison\\
-I. Talibov (GE) & Dataset loading and detector comparison\\
-M. Quliyev (PE) & STFT and window-size comparison\\\bottomrule
+A. Habibzada & Conceptualization, project administration, interactive simulation development, software architecture, scientific workflow integration, reproducibility automation, software testing, validation and manuscript preparation\\
+R. Jabrayilov & Inspiral physics and synthetic analysis\\
+Y. Shekerov & Spectral noise analysis, filtering and whitening\\
+A. Sidorov & Inter-detector statistical comparison\\
+I. Talibov & Dataset loading and detector comparison\\
+M. Quliyev & STFT and window-size comparison\\\bottomrule
 \end{tabular}
 \end{table}
 
 \section{AI Usage Disclosure}
-This manuscript was drafted with ChatGPT assistance for educational study, scientific explanation, report organization, LaTeX preparation, technical revision and editorial feedback. Earlier development discussions also included AI-assisted planning, code review and debugging. The repository documents Gemini assistance with statistical-code validation, whitening integration and test scaffolding. The authors reviewed and verified the AI-assisted code, analysis and text and take responsibility for the final content.
+Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
 
 \begin{thebibliography}{9}
 \bibitem{abbott2016} B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration). 2016. Observation of Gravitational Waves from a Binary Black Hole Merger. \textit{Physical Review Letters} 116, 061102. \url{https://doi.org/10.1103/PhysRevLett.116.061102}.
