@@ -173,7 +173,7 @@ Zero-phase Butterworth bandpass filtering is implemented with second-order secti
 
 ### Statistical Analysis
 
-To verify that the candidate transient signal observed in the LIGO Hanford (H1) and Livingston (L1) detectors at GPS time $1126259462.41$ ($t = 16.41\text{ s}$ within the $32\text{ s}$ strain segment sampled at $f_s = 4096\text{ Hz}$) represents a genuine astrophysical gravitational-wave event rather than coincidental instrumental noise, we perform a time-coincidence correlation test (`src/statistics.py`).
+To verify that the candidate transient signal observed in the LIGO Hanford (H1) and Livingston (L1) detectors at GPS time $1126259462.422$ ($t = 16.422\text{ s}$ within the $32\text{ s}$ strain segment sampled at $f_s = 4096\text{ Hz}$) represents a genuine astrophysical gravitational-wave event rather than coincidental instrumental noise, we perform a time-coincidence correlation test (`src/statistics.py`).
 
 #### Hypothesis Formulation
 Let $|r|$ denote the absolute Pearson linear correlation coefficient between the whitened, bandpass-filtered ($35\text{–}350\text{ Hz}$, 4th-order Butterworth filter) strain time series $h_{\text{H1}}(t)$ and $h_{\text{L1}}(t)$ within a time window of duration $\Delta t = 0.12\text{ s}$ ($492$ samples) after accounting for the inter-site light-travel propagation delay $\Delta \tau = -6.9\text{ ms}$ (where the wavefront arrives at L1 $6.9\text{ ms}$ prior to H1):
@@ -183,8 +183,8 @@ Let $|r|$ denote the absolute Pearson linear correlation coefficient between the
 
 #### Signal Alignment, Windowing, and Non-Parametric Empirical $p$-Value
 Prior to correlation analysis, both strain channels are spectrally whitened using their Welch Power Spectral Density (PSD) estimates so that low-frequency seismic noise ($35\text{–}60\text{ Hz}$) does not dominate the cross-product, and filtered to the $35\text{–}350\text{ Hz}$ LIGO sensitivity band. The L1 strain array is shifted relative to H1 by $\Delta \tau = -6.9\text{ ms}$ ($-28$ samples at $4096\text{ Hz}$), and we extract:
-1. **Event Window:** A $0.12\text{ s}$ window centered at $t_{\text{event}} = 16.41\text{ s}$, capturing the primary inspiral-merger-ringdown chirp.
-2. **Off-Event Background Noise Windows:** Non-overlapping $0.12\text{ s}$ windows tiled across the remaining segment, excluding $1.0\text{ s}$ at both boundaries (to eliminate filter edge transients) and a $\pm 1.5\text{ s}$ safety buffer around $t_{\text{event}} = 16.41\text{ s}$ (yielding $n = 223$ independent background noise windows).
+1. **Event Window:** A $0.12\text{ s}$ window centered at $t_{\text{event}} = 16.422\text{ s}$, capturing the primary inspiral-merger-ringdown chirp.
+2. **Off-Event Background Noise Windows:** Non-overlapping $0.12\text{ s}$ windows tiled across the remaining segment, excluding $1.0\text{ s}$ at both boundaries (to eliminate filter edge transients) and a $\pm 1.5\text{ s}$ safety buffer around $t_{\text{event}} = 16.422\text{ s}$ (yielding $n = 223$ independent background noise windows).
 
 For each window $i$, we compute:
 $$|r_i| = \left| \frac{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)(y_{i,k} - \bar{y}_i)}{\sqrt{\sum_{k=1}^{N} (x_{i,k} - \bar{x}_i)^2} \sqrt{\sum_{k=1}^{N} (y_{i,k} - \bar{y}_i)^2}} \right|$$
