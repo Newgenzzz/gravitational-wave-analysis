@@ -362,10 +362,7 @@ Author order and contribution summaries below follow the manuscript.
 
 ## AI use disclosure
 
-- **ChatGPT:** Used for scientific explanations, project planning, code review and debugging discussions, writing guidance, report organization, preparation of a reference manuscript, LaTeX formatting, technical revision and editorial feedback. ChatGPT also assisted with restructuring this README and correcting its statistical interpretation.
-- **Gemini:** Used during development and debugging of `src/statistics.py` and `tests/test_statistics.py`, including defensive input validation, array-index and PSD-floor safeguards, whitening integration and pytest test scaffolding, as documented by the statistical analysis contributor.
-
-The disclosure describes the assistance documented so far. Each contributor should confirm its completeness and the accuracy of their reported contribution before submission, and the final manuscript must comply with the course's academic integrity policy.
+Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
 
 ## References
 
