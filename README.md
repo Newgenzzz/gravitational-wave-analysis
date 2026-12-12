@@ -32,7 +32,11 @@ French-Azerbaijani University (UFAZ)
 
 ## Project Overview
 
+This project studies the recovery of the first directly detected gravitational-wave event, GW150914, from public LIGO strain data. It combines an interactive binary-black-hole simulation with a reproducible Python workflow for noise characterization, filtering, whitening, time-frequency visualization, and an inter-detector correlation test. Analysis settings are centralized in `config.yaml`, and the workflow is orchestrated with Snakemake.
+
 ## Research Question
+
+Can standard signal-processing and statistical methods recover evidence of GW150914 from the public 32-second H1 and L1 strain recordings, and how does the inter-detector correlation at the known event time compare with nearby background windows? The project treats GW150914 as an established signal; it does not attempt an independent discovery or a search-wide false-alarm estimate.
 
 ## Dataset
 
@@ -47,7 +51,11 @@ gravitational waves (Abbott et al., 2016).
 
 ### Hanford (H1)
 
+The Hanford detector is located in eastern Washington, USA. Its 4-km arms sense gravitational-wave strain; the public V2 recording provides 32 seconds of calibrated strain at 4096 Hz starting at GPS 1126259446.
+
 ### Livingston (L1)
+
+The Livingston detector is located in Louisiana, USA, and has the same 4-km arm length. The two sites are separated by about 3000 km, so a real gravitational wave arrives at slightly different times. This arrival-time difference supports the inter-detector correlation analysis.
 
 ## Black Hole Merger Simulation
 
@@ -72,6 +80,8 @@ frequency during the inspiral. For black holes of masses $m_1$ and $m_2$,
 the chirp mass is $M_c = (m_1 m_2)^{3/5}/(m_1 + m_2)^{1/5}$.
 In the example simulation export, the masses are 35.98 and 29.02 solar masses,
 giving a chirp mass of about 28.1 solar masses.
+
+The exported time series is analyzed by `simulation/simulation_analysis.py`, which produces `results/figures/simulation_plot.png` and checks that the frequency rises as the separation decreases.
 
 ### Requirements
 
@@ -203,6 +213,21 @@ To prevent signal leakage into the background baseline, the central event region
 - **Long window (`nperseg = 1024`, 250.0 ms, $\Delta f = 4.0\text{ Hz}$):** `results/figures/spectrogram_gw150914_long_win1024.png`
 
 ## Results and Discussion
+
+### Noise Characterization and Filtering
+
+Welch ASD estimates for the full 32-second records are summarized below; values are median ASD in units of $10^{-24}$ strain$/\sqrt{\mathrm{Hz}}$:
+
+| Band (Hz) | H1 | L1 | L1/H1 |
+| :--- | ---: | ---: | ---: |
+| 20–300 | 8.524 | 8.998 | 1.056 |
+| 35–250 | 8.406 | 9.161 | 1.090 |
+
+Livingston has a slightly higher median ASD than Hanford in both bands. In the separate 20–300 Hz bandpass trial, the standard deviation of the calibrated H1 series decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$; for L1 it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$. These are whole-record amplitude statistics, not signal-to-noise estimates.
+
+### Detector Comparison
+
+The raw H1 and L1 strain series are compared in `results/detector_comparison/raw_strain_h1_l1.png`. Both calibrated records are dominated by low-frequency noise, which motivates the filtering and whitening stages. The data-quality and injection masks are inspected separately by `simulation/inspect_ligo_data.py`.
 
 ### Time-Frequency Spectrogram Comparison (GW150914)
 Both `H1` and `L1` spectrograms exhibit a concentrated burst of excess power above the stationary spectral background aligned with the GW150914 coalescence reference time (`GPS 1126259462.422`), illustrating the fundamental STFT time-frequency uncertainty trade-off ($\Delta t \cdot \Delta f \gtrsim \frac{1}{4\pi}$):
