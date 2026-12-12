@@ -1,0 +1,264 @@
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{balance}
+\emergencystretch=1em
+\graphicspath{{figures/}}
+\begin{document}
+\title{Recovering GW150914 from Noise: A Computational Investigation}
+
+\author{Aykhan Habibzada}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{a.habibzada@ufaz.az}
+
+\author{Ravan Jabrayilov}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{r.jabrayilov@ufaz.az}
+
+\author{Aleksandr Sidorov}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{a.sidorov@ufaz.az}
+
+\author{Ilkin Talibov}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{i.talibov@ufaz.az}
+
+\author{Murad Quliyev}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{m.quliyev2@ufaz.az}
+
+\author{Yusuf Shekerov}
+\affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
+\email{shekerovyusuf@email.com}
+% Email taken from the repository commit history; confirm before submission.
+\subtitle{Reference draft for study and revision --- not for submission}
+\begin{abstract}
+Gravitational-wave measurements contain instrumental and environmental noise that can obscure transient astrophysical signals. This investigation examines the recovery of the previously identified event GW150914 using public strain recordings from the LIGO Hanford and Livingston detectors. The analysis combines a simplified binary inspiral model, spectral noise characterization, Butterworth bandpass filtering, whitening, time-frequency visualization, and an inter-detector correlation comparison. In a verified analysis of the 32-second public data, the absolute Pearson correlation within the aligned event window was 0.7181, whereas 223 non-overlapping background windows had a mean of 0.0933 and a standard deviation of 0.0707. None of the sampled background windows equaled or exceeded the event correlation. The spectrograms also exhibit transient power near the known event time. Together, these observations illustrate how accessible computational methods can recover evidence consistent with an established gravitational-wave signal. The analysis is a local case study rather than an independent detection or an estimate of the original detection significance.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+On September 14, 2015, the Laser Interferometer Gravitational-Wave Observatory (LIGO) recorded the event GW150914, marking the first direct detection of gravitational waves. The signal originated from the coalescence of two black holes at an estimated luminosity distance of approximately 1.3 billion light-years~\cite{abbott2016}. Gravitational waves are propagating disturbances in spacetime curvature that provide a means of investigating astrophysical systems through their gravitational radiation rather than electromagnetic emission alone.
+
+Detecting such disturbances is challenging because their amplitudes are extremely small. The published peak strain of GW150914 was approximately $10^{-21}$~\cite{abbott2016}. Strain is a dimensionless fractional change in length; instrumental and environmental disturbances can obscure this signal within the detector measurements. Extracting scientifically useful information therefore requires more than visual inspection of the raw data.
+
+In this work, we investigate whether signal processing and statistical methods can recover evidence of GW150914 from noisy measurements. We examine the frequency content of the recordings, the time-frequency structure near the known event, and the similarity of the two detectors' aligned signals relative to local background windows. A simplified inspiral simulation provides physical context for the rising-frequency morphology. Our objective is not to discover an unknown event, but to examine the recovery of an established signal in a reproducible computational workflow.
+
+\section{Related Work}
+In their original investigation, Abbott et al.~\cite{abbott2016} employed matched-filter searches with theoretical waveform templates, alongside transient searches with fewer waveform assumptions. Matched filtering compares a predicted waveform with the measured strain while accounting for the frequency-dependent noise. Different templates are necessary because the masses, spins, and other physical parameters of a binary influence its emitted waveform. The original investigation reported a matched-filter signal-to-noise ratio of 24 and a detection significance exceeding $5.1\sigma$.
+
+The LIGO--Virgo data analysis guide~\cite{noiseguide} discusses the nonuniform spectral properties of detector noise and the precautions required when interpreting transient signals. The GWOSC open-data tutorial~\cite{tutorial} demonstrates whitening and bandpass filtering on GW150914 strain data using accessible numerical tools. These techniques motivate our preprocessing choices. Unlike the original discovery analysis, our study does not use a template bank or estimate a search-wide false-alarm rate. Instead, it combines visual time-frequency evidence with a comparison of inter-detector correlation at the known event and in nearby control intervals.
+
+\section{Data}\label{sec:data}
+\subsection{Detector strain measurements}
+The primary dataset consists of the public 32-second, 4096-Hz strain recordings from the V2 data release for GW150914, obtained from the Gravitational Wave Open Science Center (GWOSC)~\cite{dataset}. The detectors are Hanford (H1) and Livingston (L1). Each HDF5 file contains a one-dimensional calibrated strain series and associated timing and quality metadata. Table~\ref{tab:data} summarizes the selected data.
+\begin{table}[t]
+\caption{Metadata of the selected GW150914 recordings. The event reference is the analysis configuration value, not a separately measured arrival time.}
+\label{tab:data}
+\centering
+\begin{tabular}{@{}lr@{}}\toprule
+Quantity & Value \\\midrule
+Detectors & H1, L1 \\
+Duration per detector & 32 s \\
+Sampling frequency & 4096 Hz \\
+Samples per detector & 131,072 \\
+GPS start time & 1126259446 \\
+Analysis reference GPS & 1126259462.422 \\
+Data release & V2 \\\bottomrule
+\end{tabular}
+\end{table}
+The file names are \nolinkurl{H-H1_LOSC_4_V2-1126259446-32.hdf5} and \nolinkurl{L-L1_LOSC_4_V2-1126259446-32.hdf5}. The time axis is constructed from the GPS start and sample spacing $1/f_s$. The data loader checks finite values and the expected sampling frequency; the download script checks file integrity against recorded MD5 checksums. These checks do not replace a full detector-quality investigation. The inspection logs report the main data-quality mask fully set for all 32 seconds in both detectors. The L1 injection mask does not assert the absence of continuous-wave hardware injections; the mask alone does not establish their effect on this analysis. The known reference time is approximately 16.422 seconds after the start of the segment.
+
+\subsection{Synthetic waveform}
+A separate simulation export, \nolinkurl{data/coalescence_export.csv}, contains the modeled orbital separation, frequency, time and normalized waveform. This dataset is generated by the team's illustrative binary black hole simulation. It is used to explain chirp morphology, not as a calibrated detector recording or a matched-filter template. Its example component masses are approximately $35.98\,M_\odot$ and $29.02\,M_\odot$.
+
+\section{Methods}
+\subsection{Physical model of the inspiral}
+For a circular binary with component masses $m_1$ and $m_2$, let $M=m_1+m_2$ and let $r$ denote the orbital separation. The leading-order gravitational-wave frequency in the simplified model is twice the orbital frequency:
+\begin{equation}
+ f_{\rm GW}=\frac{1}{\pi}\sqrt{\frac{GM}{r^3}}.
+ \label{eq:freq}
+\end{equation}
+Gravitational radiation removes orbital energy, causing the separation to decrease and the frequency to rise. Under the circular-orbit, leading-order quadrupole approximation~\cite{peters},
+\begin{equation}
+ \frac{dr}{dt}=-\frac{64G^3m_1m_2M}{5c^5r^3}.
+\end{equation}
+The chirp mass, which controls the leading-order frequency evolution, is
+\begin{equation}
+ \mathcal{M}=\frac{(m_1m_2)^{3/5}}{(m_1+m_2)^{1/5}}.
+\end{equation}
+The interactive JavaScript model evolves the orbit and generates a normalized strain-like waveform. At its prescribed strong-field cutoff, an illustrative damped oscillation is appended to represent ringdown. This construction does not numerically solve the full relativistic merger. Python analyzes the exported time series to inspect the frequency and separation trends.
+
+\subsection{Noise characterization and preprocessing}
+The measured strain of detector $i$ can be written schematically as $s_i(t)=h_i(t)+n_i(t)$, where $h_i$ is the detector response to the astrophysical signal and $n_i$ represents noise. The power spectral density (PSD), $S_i(f)$, describes the distribution of power with frequency. The amplitude spectral density (ASD) is $\sqrt{S_i(f)}$ and has units of strain per square root hertz.
+
+For the noise-characterization experiment, Welch's method estimates the PSD by averaging periodograms of Hann-windowed segments of 16,384 samples with 8,192 samples of overlap. Median ASD values over selected frequency bands provide compact comparisons of the two recordings. Because the complete 32-second segments are used, these estimates include the event and are not strictly off-event noise estimates.
+
+The filtering trials compare passbands of 20--300 Hz and 35--250 Hz. A Butterworth bandpass is implemented in second-order sections using SciPy~\cite{scipy}. The SciPy Butterworth design parameter is $N=4$ (an eighth-order bandpass), and the filter is applied forward and backward using \texttt{sosfiltfilt} to avoid a net phase delay. This operation changes the amplitude response and can introduce boundary artifacts. Frequency limits are selected to retain a substantial part of the published event's frequency evolution rather than to guarantee optimal detection.
+
+For the correlation experiment, each detector is whitened before applying the configured 35--350 Hz bandpass. Welch PSD estimates for this stage use Hann segments of 4096 samples with the default half-segment overlap. The PSD is interpolated onto the Fourier frequencies and floored to avoid division by zero. Whitening scales each Fourier component inversely with the square root of its estimated noise PSD,
+\begin{equation}
+ \widetilde{w}_i(f)\propto
+ \frac{\widetilde{s}_i(f)}{\sqrt{S_i(f)}}.
+\end{equation}
+The whitened waveform is not calibrated strain; its normalization is not used to infer physical amplitudes.
+
+\subsection{Time-frequency analysis}
+A short-time Fourier transform (STFT) describes how spectral power changes over time. The spectrogram implementation bandpass-filters each detector to 35--350 Hz and applies a Hann window with approximately 90\% overlap. Two window lengths, $N=256$ and $N=1024$, are compared. The duration and Fourier-bin spacing are
+\begin{equation}
+ T_w=N/f_s,\qquad \Delta f=f_s/N.
+\end{equation}
+These yield 62.5 ms and 16 Hz for the short window, and 250 ms and 4 Hz for the long window. The bin spacing is not the full resolving power of the Hann window.
+
+For each frequency bin, the spectral power is divided by its median over background STFT windows. The background excludes the event region ($\pm1.5$ s) and one second at each record edge, accounting for the full STFT window duration. The power ratio is expressed as $10\log_{10}(P/P_{\rm med})$.
+This is a frequency-wise relative power ratio, not the same whitening operation used for correlation. Both detectors are normalized separately, so their colors cannot be interpreted as comparable absolute strain powers.
+
+\subsection{Inter-detector correlation}
+The same astrophysical transient can appear with different arrival times and polarities in H1 and L1. We align the preprocessed series using a configured lag of $-6.9$ ms (L1 earlier than H1), rounded to $-28$ samples, or approximately $-6.84$ ms. Non-overlapping ends are discarded. The event window is centered on the configured reference time and contains 492 samples (approximately 0.12 s).
+
+For paired samples $x_j$ and $y_j$, the statistic used is the absolute Pearson coefficient,
+\begin{equation}
+ R=\left|\frac{\sum_j(x_j-\bar{x})(y_j-\bar{y})}
+ {\sqrt{\sum_j(x_j-\bar{x})^2\sum_j(y_j-\bar{y})^2}}\right|.
+\end{equation}
+Taking the absolute value allows either relative polarity to contribute to the similarity score. The same lag and window length are used for the event and all background comparisons. One second is discarded at the aligned boundaries and a $\pm1.5$ s region around the event reference is excluded from the background. The remaining intervals are divided into non-overlapping windows.
+
+Let $B$ be the number of background windows and $k$ the number whose correlation equals or exceeds the event correlation. We report the observed exceedance fraction $k/B$ and the add-one rank statistic
+\begin{equation}
+ q=\frac{k+1}{B+1}.
+ \label{eq:rank}
+\end{equation}
+We apply the Shapiro--Wilk test to the background values of $R$ using SciPy. The function is \texttt{stats.shapiro}. This test is not used to calculate the rank statistic or establish detection significance. The add-one adjustment avoids reporting zero as the adjusted statistic when no exceedances occur. It is used here as a descriptive finite-sample comparison, not as a calibrated detection probability, since exchangeability and independence are not established.
+
+\section{Results}
+\subsection{Synthetic inspiral and noise characterization}
+The simulation parameters give a chirp mass of approximately $28.1\,M_\odot$. Equation~(\ref{eq:freq}) predicts that the decreasing separation produces an increasing gravitational-wave frequency, consistent with the inspiral trend investigated in the exported synthetic waveform. This is a qualitative physical illustration rather than a fitted mass estimate from the measured LIGO data.
+
+Table~\ref{tab:asd} presents median ASD values obtained in the verified noise-characterization experiment. Livingston has a slightly higher median ASD than Hanford within both reported bands. In a separate 20--300 Hz bandpass trial, the standard deviation of the calibrated H1 series decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$; for L1 it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$. These are whole-record amplitude statistics, not estimates of the signal-to-noise ratio. They show that much of the original variation lies outside the retained band.
+\begin{table}[t]
+\caption{Median ASD from the 32-second records, in units of $10^{-24}$ strain/$\sqrt{\mathrm{Hz}}$. Values are from the verified analysis logs.}
+\label{tab:asd}
+\centering
+\begin{tabular}{@{}lrrr@{}}\toprule
+Band (Hz)&H1&L1&L1/H1\\\midrule
+20--300&8.524&8.998&1.056\\
+35--250&8.406&9.161&1.090\\\bottomrule
+\end{tabular}
+\end{table}
+
+% Copy the original generated plots into figures/ to enable these additions.
+\IfFileExists{figures/asd_20_300_hz.png}{%
+  Figure~\ref{fig:asd} shows the measured frequency dependence of the ASD.
+  \begin{figure}[t]
+    \centering\includegraphics[width=\linewidth]{asd_20_300_hz.png}
+    \caption{Welch ASD estimates over 20--300 Hz for the full H1 and L1 records.}
+    \Description{Frequency-dependent amplitude spectral density of the two detectors.}
+    \label{fig:asd}
+  \end{figure}
+}{}
+\IfFileExists{figures/simulation_plot.png}{%
+  Figure~\ref{fig:sim} shows the synthetic waveform and frequency evolution.
+  \begin{figure}[t]
+    \centering\includegraphics[width=\linewidth]{simulation_plot.png}
+    \caption{Illustrative normalized waveform and frequency evolution from the simulation export. This is not measured detector strain.}
+    \Description{Synthetic waveform and its frequency evolution.}
+    \label{fig:sim}
+  \end{figure}
+}{}
+
+\subsection{Time-frequency representation}
+Figure~\ref{fig:stft} compares the two window lengths. Both detectors show enhanced transient power near the known event reference. The shorter window localizes the transient more clearly in time and provides a better view of its rapid evolution. The longer window gives more closely spaced frequency bins but spreads the transient over a wider interval. These observations demonstrate the time-frequency trade-off. The display range is clipped to 0--14 dB, and Gouraud interpolation smooths the displayed cells without improving the underlying time-frequency resolution.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.95\textwidth]{spectrogram_gw150914_short_win256.png}\par\medskip
+\includegraphics[width=.95\textwidth]{spectrogram_gw150914_long_win1024.png}
+\caption{Relative-power spectrograms of H1 (left) and L1 (right), using 256-sample (top) and 1024-sample (bottom) windows. Time is relative to GPS 1126259462.422. Colors represent the ratio to a per-detector spectral median in dB, not calibrated strain or SNR. Background-only normalization.}
+\Description{Two pairs of detector spectrograms. The 256-sample windows show a narrow burst near the reference time; the 1024-sample windows spread the burst over a longer interval.}
+\label{fig:stft}
+\end{figure*}
+
+\subsection{Event-to-background comparison}
+Table~\ref{tab:stats} reports the statistics reproduced in the earlier clean run. The event correlation of 0.7181 exceeds the largest observed off-event correlation of 0.3226. The mean background correlation is 0.0933, with a standard deviation of 0.0707. None of the 223 sampled background windows reaches or exceeds the event value. Equation~(\ref{eq:rank}) gives $q=1/224\approx0.00446$. The observed fraction is zero, but this does not establish that the true probability of a background exceedance is zero. The Shapiro--Wilk test returned a $p$-value rounded to 0.0000 in the output CSV ($p<0.0001$). This indicates a departure from the normal model under the test assumptions; the exact unrounded value is not available in the recorded CSV.
+\begin{table}[t]
+\caption{Aligned H1--L1 correlation results from the verified November 29 analysis. SD describes variation across background windows, not uncertainty of the event coefficient.}
+\label{tab:stats}
+\centering
+\begin{tabular}{@{}lr@{}}\toprule
+Statistic & Value\\\midrule
+Event $R$ & 0.7181\\
+Background windows & 223\\
+Background mean & 0.0933\\
+Background SD & 0.0707\\
+Background median & 0.0775\\
+Background maximum & 0.3226\\
+Number of exceedances & 0\\
+Adjusted rank statistic & 0.0045\\\bottomrule
+\end{tabular}
+\end{table}
+
+\IfFileExists{figures/event_vs_background.png}{%
+  Figure~\ref{fig:correlation} displays the event statistic relative to the sampled background distribution.
+  \begin{figure}[t]
+    \centering\includegraphics[width=\linewidth]{event_vs_background.png}
+    \caption{Absolute Pearson correlation in the 223 background windows and the aligned event window. The empirical comparison is local, not a search-wide false-alarm estimate.}
+    \Description{Histogram of background correlations with the event correlation marked separately.}
+    \label{fig:correlation}
+  \end{figure}
+}{}
+
+\section{Discussion}
+The methods provide complementary information about the known event. Frequency-selective preprocessing suppresses parts of the measured variation that lie outside the target band. Whitening accounts for the unequal noise power across frequencies, reducing the dominance of high-power spectral components. Spectrograms offer a qualitative view of localized frequency evolution, while the correlation statistic quantifies waveform resemblance between the two aligned detectors. The unusually large event correlation relative to the sampled controls is consistent with a common transient signal.
+
+The simplified orbital model offers a physical explanation for a rising-frequency chirp, but it cannot validate the exact observed waveform. Its normalized amplitude cannot be compared directly with detector strain. The leading-order circular inspiral approximation becomes inadequate near merger, and the appended ringdown is illustrative. Accordingly, we do not claim to resolve all three coalescence stages independently or estimate black hole parameters from this analysis.
+
+The statistical experiment is limited by the short data duration. Although the background windows do not overlap, filtering and shared noise conditions may introduce dependencies between them. Moreover, the known event time, lag, and passband are informed by prior observations. The PSD used for whitening is estimated from the entire record, including the event. Thus the comparison is conditional on this particular data segment and chosen settings. The rank statistic cannot be translated into the published LIGO significance or a search-wide false-alarm rate. The positive result supports the recovery of a known event, rather than demonstrating an independent astrophysical detection.
+
+A more robust extension would use longer off-event recordings to estimate background distributions, examine time-shifted detector pairs, and test the sensitivity of the correlation to passband, whitening, and window length using predefined comparisons. The spectrogram pipeline excludes the event from the spectral background estimate, and its outputs are now generated by the main workflow. A fuller detector-quality and injection review would also be needed before stronger interpretations are made. Such extensions would help distinguish the influence of preprocessing choices from the physical consistency of the transient.
+
+\clearpage
+\balance
+\section{Conclusion}
+This investigation demonstrates how a combination of signal preprocessing, time-frequency visualization and inter-detector correlation can recover evidence consistent with GW150914 from publicly available strain data. In the verified local comparison, the event's absolute correlation exceeded every sampled background-window correlation. These results illustrate a reproducible computational approach to studying a known gravitational-wave event, without reproducing the full discovery pipeline or its detection significance.
+
+\section{Reproducibility}
+\textbf{Repository:} \url{https://github.com/Newgenzzz/gravitational-wave-analysis}. The project contains Python analysis modules, a JavaScript simulation, dataset-download instructions, pinned Python dependencies and automated tests. Configuration parameters are centralized in \texttt{config.yaml}. The GWOSC source is specified in Section~\ref{sec:data} and in the reference list. The clean-checkout workflow at commit \texttt{189a6ae} generated the declared analysis outputs with Snakemake. To reproduce that workflow from the repository root:
+\begin{verbatim}
+conda env create -f environment.yml
+conda activate gw-analysis
+snakemake --cores 1
+python -m pytest -q
+\end{verbatim}
+The verified snapshot completed all 11 analysis jobs and passed 17 Python tests and five JavaScript tests (the latter run with Node.js). The data-download rule was skipped because the checksum-verified recordings were already present; on a clean checkout the workflow downloads them automatically. The short- and long-window spectrograms are generated by the same Snakefile. Manuscript assembly remains a separate LaTeX step.
+
+\section{Author Contributions}
+\begin{table}[h]
+\caption{Contribution map based on the documented roles and repository history. Members should confirm the final wording before submission.}
+\label{tab:contrib}
+\centering
+\begin{tabular}{@{}p{.31\linewidth}p{.62\linewidth}@{}}\toprule
+Member / role & Contribution\\\midrule
+A. Habibzada & Simulation, integration, workflow and tests\\
+R. Jabrayilov (CE1) & Inspiral physics and synthetic analysis\\
+Y. Shekerov (CE2) & Spectral noise analysis, filtering and whitening\\
+A. Sidorov (CE3) & Inter-detector statistical comparison\\
+I. Talibov (GE) & Dataset loading and detector comparison\\
+M. Quliyev (PE) & STFT and window-size comparison\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{AI Usage Disclosure}
+This reference manuscript was drafted with ChatGPT assistance for educational study, scientific explanation, report organization, LaTeX preparation, technical revision and editorial feedback. The earlier development discussions also included AI-assisted planning, code review and debugging. The repository documents Gemini assistance with statistical-code validation, whitening integration and test scaffolding. Before submission, each member must confirm all tools used and the exact affected code, analysis and text, and the team must write and verify the scientific substance itself in accordance with the course's AI policy. This reference draft is not a final submission.
+
+\begin{thebibliography}{9}
+\bibitem{abbott2016} B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration). 2016. Observation of Gravitational Waves from a Binary Black Hole Merger. \textit{Physical Review Letters} 116, 061102. \url{https://doi.org/10.1103/PhysRevLett.116.061102}.
+\bibitem{noiseguide} B. P. Abbott et al. 2020. A guide to LIGO--Virgo detector noise and extraction of transient gravitational-wave signals. \textit{Classical and Quantum Gravity} 37, 055002. \url{https://doi.org/10.1088/1361-6382/ab685e}.
+\bibitem{tutorial} Gravitational Wave Open Science Center. Signal processing with GW150914 open data. \url{https://gwosc.org/s/events/GW150914/GW150914_tutorial.html}.
+\bibitem{dataset} Gravitational Wave Open Science Center. GW150914 event data. \url{https://gwosc.org/events/GW150914/}.
+\bibitem{peters} P. C. Peters. 1964. Gravitational Radiation and the Motion of Two Point Masses. \textit{Physical Review} 136, B1224--B1232. \url{https://doi.org/10.1103/PhysRev.136.B1224}.
+\bibitem{scipy} P. Virtanen et al. 2020. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. \textit{Nature Methods} 17, 261--272. \url{https://doi.org/10.1038/s41592-019-0686-2}.
+\end{thebibliography}
+\end{document}
