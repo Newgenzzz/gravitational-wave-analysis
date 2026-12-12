@@ -20,6 +20,8 @@ rule all:
         "results/yusuf_noise_analysis/noise_peak_table.csv",
         "results/detector_comparison/raw_strain_h1_l1.png",
         "results/figures/simulation_plot.png",
+        "results/figures/spectrogram_gw150914_short_win256.png",
+        "results/figures/spectrogram_gw150914_long_win1024.png",
         "results/tables/statistics_summary.csv",
         "results/figures/event_vs_background.png",
         "data/processed/H1_filtered_20-300Hz_order4.npz",
@@ -40,6 +42,21 @@ rule simulation_analysis:
     shell:
         "mkdir -p results/figures && "
         "MPLBACKEND=Agg python {input.script}"
+
+rule spectrogram_analysis:
+    input:
+        h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
+        l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
+        script="src/spectrogram.py",
+        loader="src/load_data.py",
+        filtering="src/signal_filtering.py",
+        config_loader="src/config.py",
+        settings="config.yaml"
+    output:
+        "results/figures/spectrogram_gw150914_short_win256.png",
+        "results/figures/spectrogram_gw150914_long_win1024.png"
+    shell:
+        "MPLBACKEND=Agg PYTHONPATH=. python -m src.spectrogram"
 
 rule statistical_analysis:
     input:

@@ -165,7 +165,11 @@ For additional simulation documentation, see the
 
 ### Fourier Analysis
 
+Welch power spectral density (PSD) estimates are computed for both detectors to characterize the colored LIGO noise floor (`simulation/Noise Analysis/noise_analysis.py`). The analysis uses Hann-windowed segments of 16,384 samples with 8,192 samples of overlap and reports the amplitude spectral density (ASD), $\sqrt{S(f)}$, over the full band and over 20–300 Hz. Median ASD values in the 20–300 Hz and 35–250 Hz bands are summarized in `results/yusuf_noise_analysis/noise_band_summary.csv`.
+
 ### Signal Filtering
+
+Zero-phase Butterworth bandpass filtering is implemented with second-order sections and `sosfiltfilt` (`src/signal_filtering.py`). The filtering trials (`simulation/Filtering/`) compare the main 20–300 Hz configuration with a 35–250 Hz alternative, inspect filter order and cutoff choices, and quantify edge effects. Whitening trials (`simulation/Whitening/whitening_trial.py`) divide each Fourier component by the square root of its estimated noise PSD before comparison across detectors.
 
 ### Statistical Analysis
 
@@ -213,20 +217,20 @@ The summary statistics comparing the GW150914 event window against the $n = 223$
 | :--- | :--- |
 | Analysis Window Length ($\Delta t$) | $0.12\text{ s}$ ($492$ samples) |
 | Applied Inter-Detector Time Shift ($\Delta \tau$) | $-6.90\text{ ms}$ |
-| **Event Window Correlation ($|r_{\text{event}}|$)** | **$0.7103$** |
+| **Event Window Correlation ($|r_{\text{event}}|$)** | **$0.7181$** |
 | Background Noise Windows Count ($n$) | $223$ |
-| Background Noise Mean $\pm$ SD | $0.0941 \pm 0.0700$ |
-| Background Noise Median | $0.0785$ |
+| Background Noise Mean $\pm$ SD | $0.0933 \pm 0.0707$ |
+| Background Noise Median | $0.0775$ |
 | Background Noise Maximum ($|r_{\text{max}}|$) | $0.3226$ |
 | Shapiro–Wilk Normality Test ($p_{\text{Shapiro}}$) | $< 0.0001$ |
 | Windows Exceeding Event ($k$) | $0$ of $223$ |
 | **Empirical $p$-Value ($p_{\text{emp}}$)** | **$0.0000$ ($p < 0.0045$)** |
 
 ![GW150914 Event Window vs. Background Noise Correlation](results/figures/event_vs_background.png)
-*Figure 1: Distribution of absolute Pearson correlation coefficients $|r|$ across $n = 223$ off-event background noise windows compared with the GW150914 event window ($|r| = 0.7103$, $p < 0.0045$).*
+*Figure 1: Distribution of absolute Pearson correlation coefficients $|r|$ across $n = 223$ off-event background noise windows compared with the GW150914 event window ($|r| = 0.7181$, $p < 0.0045$).*
 
-- **Strong Coherent Signal at Physical Lag:** At $\Delta \tau = -6.9\text{ ms}$, H1 and L1 exhibit a strong linear correlation of $|r_{\text{event}}| = 0.7103$, exceeding the background noise mean ($0.0941 \pm 0.0700$) by more than $8.8$ standard deviations and more than doubling the maximum background correlation ($0.3226$). Reversing the sign of the delay ($\Delta \tau = +6.9\text{ ms}$) reduces the event-window correlation to $|r| = 0.0532$ ($p = 0.7130$), confirming directional propagation from Livingston to Hanford.
-- **Rejection of the Null Hypothesis:** Zero out of $223$ background noise windows reached or exceeded $|r_{\text{event}}| = 0.7103$, yielding $p_{\text{emp}} = 0.0000$ with a conservative upper bound of $p < 0.0045$ ($\frac{1}{224}$). Since $p < 0.0045 \ll \alpha = 0.05$, we reject $H_0$.
+- **Strong Coherent Signal at Physical Lag:** At $\Delta \tau = -6.9\text{ ms}$, H1 and L1 exhibit a strong linear correlation of $|r_{\text{event}}| = 0.7181$, exceeding the background noise mean ($0.0933 \pm 0.0707$) by more than $8.8$ standard deviations and more than doubling the maximum background correlation ($0.3226$). Reversing the sign of the delay ($\Delta \tau = +6.9\text{ ms}$) reduces the event-window correlation to $|r| = 0.0532$ ($p = 0.7130$), confirming directional propagation from Livingston to Hanford.
+- **Rejection of the Null Hypothesis:** Zero out of $223$ background noise windows reached or exceeded $|r_{\text{event}}| = 0.7181$, yielding $p_{\text{emp}} = 0.0000$ with a conservative upper bound of $p < 0.0045$ ($\frac{1}{224}$). Since $p < 0.0045 \ll \alpha = 0.05$, we reject $H_0$.
 
 ## Repository Structure
 
@@ -253,28 +257,54 @@ gravitational-wave-analysis/
 
 ## Installation and Requirements
 
-To be completed after the shared scientific Python
-environment is configured.
+The scientific Python environment is pinned in `environment.yml`:
+
+```bash
+conda env create -f environment.yml
+conda activate gw-analysis
+```
+
+The interactive simulation needs a modern browser and Python 3 for the local web server; Node.js is needed for the JavaScript tests. The raw GW150914 files are downloaded and checksum-verified automatically by the `download_data` Snakemake rule.
 
 ## Reproducing the Results
 
-To be completed after the Snakemake workflow is
-implemented and verified.
+From the repository root, after activating the environment:
 
-- **Time-frequency spectrograms (GW150914):**
-  ```bash
-  python -m src.spectrogram
-  ```
+```bash
+snakemake --cores 1
+```
+
+This runs the full analysis workflow: dataset acquisition and verification, synthetic inspiral analysis, noise characterization, filtering and whitening trials, detector comparison, statistical correlation, and the short- and long-window STFT spectrograms. Generated figures and tables are written under `results/`.
+
+The manuscript is built with:
+
+```bash
+cd paper
+latexmk -pdf main.tex
+```
+
 ## Running Tests
-- JavaScript tests: see [Running Simulation Tests](#running-simulation-tests).
-- Python tests:
-  ```bash
-  python -m pytest -v tests/test_spectrogram.py
-  ```
-## Team Contributions
-- **Petroleum Engineering (Member 6):** Time-frequency STFT spectrogram pipeline (`src/spectrogram.py`), window-size comparison figures (`results/figures/`), unit tests (`tests/test_spectrogram.py`), and spectrogram interpretation.
 
-- **Aleksandr Sidorov (ChemE-3 — Statistical Analysis):** Implemented inter-detector time-shift alignment, spectral whitening integration, sliding-window Pearson correlation analysis, and non-parametric empirical $p$-value hypothesis testing in `src/statistics.py`; created unit tests in `tests/test_statistics.py`; generated `results/tables/statistics_summary.csv` and `results/figures/event_vs_background.png`; and authored the statistical methodology and results sections in `README.md`.
+- Python tests:
+
+  ```bash
+  python -m pytest -q
+  ```
+
+- JavaScript simulation tests:
+
+  ```bash
+  node --test simulation/tests/physics.test.cjs simulation/tests/audio.test.cjs
+  ```
+
+## Team Contributions
+
+- **A. Habibzada (integration):** Interactive simulation, workflow integration, shared configuration, automated tests, and manuscript assembly.
+- **R. Jabrayilov (CE1):** Inspiral physics, the synthetic waveform export, and the simulation analysis and plot.
+- **Y. Shekerov (CE2):** Spectral noise analysis, Butterworth filtering and band comparisons, whitening trials, and the corresponding results.
+- **A. Sidorov (CE3):** Inter-detector alignment, whitening integration, sliding-window Pearson correlation, empirical rank statistic, and statistical tests.
+- **I. Talibov (GE):** GWOSC data loading and validation, raw-strain inspection, and the H1–L1 detector comparison.
+- **M. Quliyev (PE):** STFT spectrogram pipeline, event-free background normalization, window-size comparison figures, tests, and spectrogram interpretation.
 
 ## Limitations
 
