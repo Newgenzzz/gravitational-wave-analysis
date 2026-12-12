@@ -2,7 +2,9 @@
 
 **Recovering GW150914 from Noise: A Computational Investigation**
 
-Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ)
+**Authors:** Aykhan Habibzada, Ravan Jabrayilov, Aleksandr Sidorov, Ilkin Talibov, Murad Quliyev, Yusuf Shekerov
+
+Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ), Baku, Azerbaijan
 
 This project investigates how standard computational methods can recover evidence of the first directly detected gravitational-wave event, GW150914, from public LIGO detector measurements. It combines an interactive binary black hole simulation with a Python analysis pipeline for noise characterization, filtering, whitening, time-frequency analysis and inter-detector correlation.
 
@@ -36,7 +38,7 @@ The investigation connects three complementary components: a physical model expl
 
 The primary dataset is the public GW150914 strain data from the **[Gravitational Wave Open Science Center (GWOSC)](https://gwosc.org/events/GW150914/)**. The same dataset source is cited in the research paper.
 
-GW150914 was observed on September 14, 2015. The original discovery paper reported a frequency evolution of approximately 35–250 Hz, a peak strain of approximately $10^{-21}$, and component black hole masses of approximately 36 and 29 solar masses [1].
+GW150914 was observed on September 14, 2015, at an estimated luminosity distance of approximately 1.3 billion light-years. The original discovery paper reported a frequency evolution of approximately 35–250 Hz, a peak strain of approximately $10^{-21}$, and component black hole masses of approximately 36 and 29 solar masses. Its matched-filter search recovered the signal with a signal-to-noise ratio of 24 and a detection significance exceeding $5.1\sigma$ [1].
 
 | Property | Value |
 | --- | --- |
@@ -55,7 +57,9 @@ The raw recordings are stored locally in `data/raw/`:
 - `H-H1_LOSC_4_V2-1126259446-32.hdf5`
 - `L-L1_LOSC_4_V2-1126259446-32.hdf5`
 
-The workflow automatically acquires the missing recordings and verifies them against recorded MD5 checksums. The data loader checks finite strain values and the expected sampling frequency. The inspection script also examines data-quality and injection metadata. These checks are not a substitute for a complete detector-quality investigation.
+The workflow automatically acquires the missing recordings and verifies them against recorded MD5 checksums. The data loader checks finite strain values and the expected sampling frequency. The inspection logs report that the main data-quality mask is fully set for all 32 seconds in both detectors. The L1 injection mask does not assert the absence of continuous-wave hardware injections, and the mask alone does not establish their effect on this analysis. These checks are not a substitute for a complete detector-quality investigation.
+
+A raw-strain comparison of the two detectors is generated as a diagnostic; both calibrated series are dominated by low-frequency noise, which motivates the filtering and whitening stages.
 
 A separate dataset, `data/coalescence_export.csv`, contains the time series exported from the interactive simulation. It is synthetic and is used for physical illustration, not as measured detector strain or a matched-filter template.
 
@@ -97,6 +101,13 @@ From the repository root, with the environment active:
 snakemake --cores 1
 ```
 
+For the exact run reported in the manuscript, check out commit `189a6ae` first:
+
+```bash
+git checkout 189a6ae
+snakemake --cores 1
+```
+
 Snakemake manages the analysis dependencies and generates the declared outputs. The workflow covers data acquisition, synthetic inspiral analysis, detector comparison, spectral noise characterization, filter design and comparison, whitening trials, inter-detector correlation and both spectrogram window sizes.
 
 To inspect the execution plan without running the analysis:
@@ -112,14 +123,16 @@ Generated results are stored under `results/`. The main outputs used in the pape
 | Output | Description |
 | --- | --- |
 | `results/figures/simulation_plot.png` | Synthetic waveform and frequency evolution |
-| `results/noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
-| `results/noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
+| `results/yusuf_noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
+| `results/yusuf_noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
 | `results/figures/spectrogram_gw150914_short_win256.png` | Short-window spectrograms |
 | `results/figures/spectrogram_gw150914_long_win1024.png` | Long-window spectrograms |
 | `results/figures/event_vs_background.png` | Event correlation compared with background windows |
 | `results/tables/statistics_summary.csv` | Numerical correlation results |
 
 Generated files may not be present immediately after cloning the repository. Run Snakemake before attempting to open them. Older output directories from previous runs should not be confused with the current workflow outputs.
+
+The reported manuscript run used commit `189a6ae` and completed 11 scheduled Snakemake jobs. The checksum-verified recordings were already present, so that run did not exercise the download rule. Both spectrogram window sizes were generated.
 
 ## Interactive simulation
 
@@ -153,7 +166,7 @@ $$
 f_{\mathrm{GW}}=\frac{1}{\pi}\sqrt{\frac{GM}{r^3}}.
 $$
 
-The circular-orbit quadrupole approximation [3] gives the separation evolution
+The circular-orbit quadrupole approximation [5] gives the separation evolution
 
 $$
 \frac{dr}{dt}=-\frac{64G^3m_1m_2M}{5c^5r^3}.
@@ -263,7 +276,7 @@ After reproducing the workflow, inspect the [short-window spectrogram](results/f
 | Observed exceedance fraction | 0 |
 | Add-one rank statistic | 0.0045 (rounded) |
 
-The event correlation is larger than every sampled background correlation. The observed exceedance fraction is zero and the add-one statistic is $1/224\approx0.00446$. This is evidence of unusually strong inter-detector resemblance within the selected data segment, consistent with the known event. It does not establish that the true exceedance probability is zero or below 0.0045.
+The event correlation is larger than every sampled background correlation. The observed exceedance fraction is zero and the add-one statistic is $1/224\approx0.00446$. This supports the recovery of a known event within the selected data segment; it is not an independent astrophysical detection. It does not establish that the true exceedance probability is zero or below 0.0045.
 
 The Shapiro–Wilk p-value is reported as 0.0000 after rounding in the generated CSV (less than 0.0001). The exact unrounded value is not available in that output. Under the test assumptions, this is evidence against a normal model for the background correlation distribution.
 
@@ -288,7 +301,7 @@ python -m pytest -q
 node --test simulation/tests/*.test.cjs
 ```
 
-In the latest reported local verification, **17 Python tests and 5 JavaScript tests passed**. The Python run emitted 13 dependency deprecation warnings from Matplotlib/Pyparsing but no test failures. The JavaScript tests cover selected physics calculations, deterministic CSV generation, waveform continuity, playback and audio behavior.
+In the latest reported local verification, **17 Python tests and 5 JavaScript tests passed**. The JavaScript tests cover selected physics calculations, deterministic CSV generation, waveform continuity, playback and audio behavior.
 
 A successful Snakemake dry run indicates that requested outputs are present and considered up to date; it is not, on its own, proof of a fresh end-to-end reproduction. A full reproduction should be checked separately on a clean checkout.
 
@@ -298,7 +311,7 @@ The manuscript uses the course's ACM two-column LaTeX template. Run the analysis
 
 ```bash
 mkdir -p paper/figures
-cp results/noise_analysis/asd_20_300_hz.png paper/figures/
+cp results/yusuf_noise_analysis/asd_20_300_hz.png paper/figures/
 cp results/figures/simulation_plot.png paper/figures/
 cp results/figures/spectrogram_gw150914_short_win256.png paper/figures/
 cp results/figures/spectrogram_gw150914_long_win1024.png paper/figures/
@@ -307,7 +320,7 @@ cd paper
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The compiled manuscript is `paper/main.pdf` (relative to the repository root). The analysis workflow generates the scientific outputs; manuscript assembly is a separate LaTeX step. Check that all five figures are loaded and that the paper meets the course page limit.
+The compiled manuscript is `paper/main.pdf` (relative to the repository root). The analysis workflow generates the scientific outputs; manuscript assembly is a separate LaTeX step. Check that all four figures (five image files) are loaded and that the paper meets the course page limit.
 
 ## Repository structure
 
@@ -336,14 +349,16 @@ gravitational-wave-analysis/
 
 ## Team contributions
 
-| Member | Contribution |
+Author order and contribution summaries below follow the manuscript.
+
+| Member / role | Contribution |
 | --- | --- |
-| A. Habibzada (CS) | Interactive simulation, shared configuration, workflow integration, automated tests, and writing and assembling the report |
-| R. Jabrayilov (CE1) | Inspiral physics, synthetic waveform export, simulation analysis and plot |
-| Y. Shekerov (CE2) | Spectral noise analysis, Butterworth filtering, frequency-band comparisons and whitening trials |
-| A. Sidorov (CE3) | Inter-detector alignment, whitening integration, windowed Pearson correlation, rank statistic and statistical tests |
-| I. Talibov (GE) | GWOSC data loading and validation, raw-strain inspection and detector comparison |
-| M. Quliyev (PE) | STFT pipeline, event-free background normalization, window-size comparison, tests and spectrogram interpretation |
+| A. Habibzada (CS) | Conceptualization, project administration, interactive simulation development, software architecture, scientific workflow integration, reproducibility automation, software testing, validation and manuscript preparation |
+| R. Jabrayilov (CE1) | Inspiral physics and synthetic analysis |
+| A. Sidorov (CE3) | Inter-detector statistical comparison |
+| I. Talibov (GE) | Dataset loading and detector comparison |
+| M. Quliyev (PE) | STFT and window-size comparison |
+| Y. Shekerov (CE2) | Spectral noise analysis, filtering and whitening |
 
 ## AI use disclosure
 
@@ -355,10 +370,10 @@ The disclosure describes the assistance documented so far. Each contributor shou
 ## References
 
 1. Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
-2. [Gravitational Wave Open Science Center — GW150914 event data](https://gwosc.org/events/GW150914/).
-3. Peters, P. C. (1964). [Gravitational Radiation and the Motion of Two Point Masses](https://doi.org/10.1103/PhysRev.136.B1224). *Physical Review*, 136, B1224–B1232.
-4. Abbott, B. P., et al. (2020). [A guide to LIGO–Virgo detector noise and extraction of transient gravitational-wave signals](https://doi.org/10.1088/1361-6382/ab685e). *Classical and Quantum Gravity*, 37, 055002.
-5. [GWOSC — Signal processing with GW150914 open data](https://gwosc.org/s/events/GW150914/GW150914_tutorial.html).
+2. Abbott, B. P., et al. (2020). [A guide to LIGO–Virgo detector noise and extraction of transient gravitational-wave signals](https://doi.org/10.1088/1361-6382/ab685e). *Classical and Quantum Gravity*, 37, 055002.
+3. [GWOSC — Signal processing with GW150914 open data](https://gwosc.org/s/events/GW150914/GW150914_tutorial.html).
+4. [Gravitational Wave Open Science Center — GW150914 event data](https://gwosc.org/events/GW150914/).
+5. Peters, P. C. (1964). [Gravitational Radiation and the Motion of Two Point Masses](https://doi.org/10.1103/PhysRev.136.B1224). *Physical Review*, 136, B1224–B1232.
 6. Virtanen, P., et al. (2020). [SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python](https://doi.org/10.1038/s41592-019-0686-2). *Nature Methods*, 17, 261–272.
 
 ## License
