@@ -16,7 +16,7 @@ from scipy.signal import find_peaks, welch
 
 
 DATA_FOLDER = Path("data/raw")
-RESULTS_FOLDER = Path("results/yusuf_noise_analysis")
+RESULTS_FOLDER = Path("results/noise_analysis")
 
 SAMPLE_RATE_EXPECTED = 4096.0
 SAMPLES_EXPECTED = 131072

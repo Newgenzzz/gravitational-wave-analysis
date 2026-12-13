@@ -98,7 +98,7 @@ snakemake --cores 1
 For the exact run reported in the manuscript, check out commit `189a6ae` first:
 
 ```bash
-git checkout 189a6ae
+git switch --detach 189a6ae
 snakemake --cores 1
 ```
 
@@ -117,14 +117,14 @@ Generated results are stored under `results/`. The main outputs used in the pape
 | Output | Description |
 | --- | --- |
 | `results/figures/simulation_plot.png` | Synthetic waveform and frequency evolution |
-| `results/yusuf_noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
-| `results/yusuf_noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
+| `results/noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
+| `results/noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
 | `results/figures/spectrogram_gw150914_short_win256.png` | Short-window spectrograms |
 | `results/figures/spectrogram_gw150914_long_win1024.png` | Long-window spectrograms |
 | `results/figures/event_vs_background.png` | Event correlation compared with background windows |
 | `results/tables/statistics_summary.csv` | Numerical correlation results |
 
-Run Snakemake to generate these files locally.
+Run Snakemake to generate these files locally. If you checked out the manuscript commit, use the output paths in that commit’s README when building the paper.
 
 The reported manuscript run used commit `189a6ae` and completed 11 scheduled Snakemake jobs. The checksum-verified recordings were already present, so that run did not exercise the download rule. Both spectrogram window sizes were generated.
 
@@ -305,7 +305,7 @@ The manuscript uses the course's ACM two-column LaTeX template. Run the analysis
 
 ```bash
 mkdir -p paper/figures
-cp results/yusuf_noise_analysis/asd_20_300_hz.png paper/figures/
+cp results/noise_analysis/asd_20_300_hz.png paper/figures/
 cp results/figures/simulation_plot.png paper/figures/
 cp results/figures/spectrogram_gw150914_short_win256.png paper/figures/
 cp results/figures/spectrogram_gw150914_long_win1024.png paper/figures/
@@ -335,7 +335,7 @@ gravitational-wave-analysis/
 │   ├── raw/
 │   └── processed/
 ├── results/                # Generated figures and tables
-├── paper/                  # LaTeX manuscript and figures
+├── paper/                  # LaTeX manuscript, figures, and draft notes
 ├── README.md
 ├── .gitignore
 └── LICENSE
@@ -352,19 +352,7 @@ The table lists project roles and contributions. See the manuscript for the form
 | A. Sidorov (CE3) | Inter-detector statistical comparison |
 | I. Talibov (GE) | Dataset loading and detector comparison |
 | M. Quliyev (PE) | STFT and window-size comparison |
-| Y. Shekerov (CE2) | Spectral noise analysis, filtering and whitening |
-
-### CE2 — Spectral Noise Analysis and Signal Filtering
-
-Yusuf Shekerov developed the signal-processing components for investigating detector noise and filtering the H1 and L1 gravitational-wave recordings.
-
-- **Noise analysis:** Used Welch's method to estimate the power spectral density (PSD), calculated amplitude spectral density (ASD), and investigated prominent noise peaks in both detectors.
-- **Butterworth filtering:** Implemented a Butterworth band-pass filter with design parameter `N=4` (eighth order before forward-backward application), using second-order sections and `sosfiltfilt`.
-- **Filter comparison:** Compared the 20–300 Hz and 35–250 Hz frequency bands and evaluated their effects on the detector signals.
-- **Signal-processing validation:** Used synthetic multi-frequency signals to check filtering behavior and wrote Python tests for the signal-processing functions.
-- **Whitening experiment:** Conducted an additional whitening trial to investigate the detector signals in the frequency domain. The whitened data were used for visualization and are not calibrated strain measurements.
-
-He also generated before-and-after filtering plots, ASD comparisons, frequency-response plots and CSV summaries of the noise analysis and filtering results.
+| Y. Shekerov (CE2) | Spectral noise characterization, Butterworth filter design and passband comparison, whitening experiments, and validation with synthetic signals and Python tests |
 
 ## AI use disclosure
 

@@ -10,7 +10,7 @@ sample_rate = 4096
 low_cutoff = 20
 high_cutoff = 300
 
-results_folder = Path("results/yusuf_filter_design_demo")
+results_folder = Path("results/filter_design")
 results_folder.mkdir(parents=True, exist_ok=True)
 
 

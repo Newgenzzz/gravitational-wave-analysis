@@ -1,10 +1,10 @@
 rule all:
     input:
-        "results/yusuf_filter_design_demo/filter_order_comparison.png",
-        "results/yusuf_filter_design_demo/cutoff_comparison.png",
-        "results/yusuf_real_data/raw_asd_h1_l1.png",
-        "results/yusuf_real_data/raw_strain_event_window.png",
-        "results/yusuf_real_data/raw_strain_full_32s.png",
+        "results/filter_design/filter_order_comparison.png",
+        "results/filter_design/cutoff_comparison.png",
+        "results/ligo_data_inspection/raw_asd_h1_l1.png",
+        "results/ligo_data_inspection/raw_strain_event_window.png",
+        "results/ligo_data_inspection/raw_strain_full_32s.png",
         "results/whitening_trial/h1_whitening_comparison.png",
         "results/whitening_trial/l1_whitening_comparison.png",
         "results/filter_band_comparison/filter_band_summary.csv",
@@ -14,10 +14,10 @@ rule all:
         "results/filter_band_comparison/l1_band_asd_comparison.png",
         "results/filter_band_comparison/l1_band_comparison.png",
         "results/filter_band_comparison/l1_edge_effects.png",
-        "results/yusuf_noise_analysis/asd_20_300_hz.png",
-        "results/yusuf_noise_analysis/asd_full_range.png",
-        "results/yusuf_noise_analysis/noise_band_summary.csv",
-        "results/yusuf_noise_analysis/noise_peak_table.csv",
+        "results/noise_analysis/asd_20_300_hz.png",
+        "results/noise_analysis/asd_full_range.png",
+        "results/noise_analysis/noise_band_summary.csv",
+        "results/noise_analysis/noise_peak_table.csv",
         "results/detector_comparison/raw_strain_h1_l1.png",
         "results/figures/simulation_plot.png",
         "results/figures/spectrogram_gw150914_short_win256.png",
@@ -87,7 +87,7 @@ rule filter_real_ligo_data:
     input:
         h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
         l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
-        script="simulation/Filtering/filter_real_ligo_data.py",
+        script="simulation/filtering/filter_real_ligo_data.py",
         filtering="src/signal_filtering.py",
         settings="config.yaml"
     output:
@@ -105,20 +105,20 @@ rule noise_analysis:
     input:
         h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
         l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
-        script="simulation/Noise Analysis/noise_analysis.py",
+        script="simulation/noise_analysis/noise_analysis.py",
         filtering="src/signal_filtering.py"
     output:
-        "results/yusuf_noise_analysis/asd_20_300_hz.png",
-        "results/yusuf_noise_analysis/asd_full_range.png",
-        "results/yusuf_noise_analysis/noise_band_summary.csv",
-        "results/yusuf_noise_analysis/noise_peak_table.csv"
+        "results/noise_analysis/asd_20_300_hz.png",
+        "results/noise_analysis/asd_full_range.png",
+        "results/noise_analysis/noise_band_summary.csv",
+        "results/noise_analysis/noise_peak_table.csv"
     shell:
         "MPLBACKEND=Agg PYTHONPATH=. python {input.script:q}"
 rule filter_band_comparison:
     input:
         h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
         l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
-        script="simulation/Filtering/filter_band_comparison.py",
+        script="simulation/filtering/filter_band_comparison.py",
         filtering="src/signal_filtering.py"
     output:
         "results/filter_band_comparison/filter_band_summary.csv",
@@ -134,7 +134,7 @@ rule whitening_analysis:
     input:
         h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
         l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
-        script="simulation/Whitening/whitening_trial.py",
+        script="simulation/whitening/whitening_trial.py",
         filtering="src/signal_filtering.py"
     output:
         "results/whitening_trial/h1_whitening_comparison.png",
@@ -156,16 +156,16 @@ rule inspect_raw_data:
         script="simulation/inspect_ligo_data.py",
         filtering="src/signal_filtering.py"
     output:
-        "results/yusuf_real_data/raw_asd_h1_l1.png",
-        "results/yusuf_real_data/raw_strain_event_window.png",
-        "results/yusuf_real_data/raw_strain_full_32s.png"
+        "results/ligo_data_inspection/raw_asd_h1_l1.png",
+        "results/ligo_data_inspection/raw_strain_event_window.png",
+        "results/ligo_data_inspection/raw_strain_full_32s.png"
     shell:
         "MPLBACKEND=Agg PYTHONPATH=. python {input.script:q}"
 rule filter_design_demo:
     input:
-        script="simulation/Filtering/filter_design_demo.py"
+        script="simulation/filtering/filter_design_demo.py"
     output:
-        "results/yusuf_filter_design_demo/filter_order_comparison.png",
-        "results/yusuf_filter_design_demo/cutoff_comparison.png"
+        "results/filter_design/filter_order_comparison.png",
+        "results/filter_design/cutoff_comparison.png"
     shell:
         "MPLBACKEND=Agg PYTHONPATH=. python {input.script:q}"

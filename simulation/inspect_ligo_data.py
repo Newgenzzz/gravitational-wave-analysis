@@ -8,7 +8,7 @@ from scipy.signal import welch
 
 
 DATA_FOLDER = Path("data/raw")
-RESULTS_FOLDER = Path("results/yusuf_real_data")
+RESULTS_FOLDER = Path("results/ligo_data_inspection")
 
 SAMPLE_RATE_EXPECTED = 4096
 SAMPLES_EXPECTED = 131072
