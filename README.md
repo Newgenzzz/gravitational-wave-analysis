@@ -55,7 +55,7 @@ The raw recordings are stored locally in `data/raw/`:
 
 The workflow downloads missing recordings and verifies their MD5 checksums. The data loader checks for finite strain values and confirms the expected sampling frequency. The inspection logs show that the main data-quality mask is set throughout both recordings. The L1 injection mask leaves the presence and impact of continuous-wave hardware injections unresolved.
 
-The raw-strain comparison shows that low-frequency noise dominates both recordings, motivating the filtering and whitening steps. The separate file `data/coalescence_export.csv` contains a synthetic waveform from the interactive simulation for illustrating inspiral physics.
+The raw-strain comparison shows that low-frequency noise dominates both recordings, motivating the filtering and whitening steps. The separate file `data/synthetic_inspiral.csv` contains a synthetic waveform from the interactive simulation for illustrating inspiral physics.
 
 ## Installation
 
@@ -130,7 +130,7 @@ The reported manuscript run used commit `189a6ae` and completed 11 scheduled Sna
 
 ## Interactive simulation
 
-The interactive simulation is implemented in HTML, CSS, JavaScript and WebGL. It illustrates the inspiral of two black holes and appends an illustrative ringdown after the prescribed strong-field cutoff. It does not numerically solve the full relativistic merger.
+**Black Hole Merger Simulation** is implemented in HTML, CSS, JavaScript and WebGL. It illustrates the inspiral of two black holes and appends an illustrative ringdown after the prescribed strong-field cutoff. It does not numerically solve the full relativistic merger.
 
 For Linux or macOS, start a local server from the repository root:
 
@@ -148,7 +148,9 @@ Open **[http://localhost:8000/simulation/](http://localhost:8000/simulation/)** 
 
 If the page is blank, check WebGL support and browser hardware acceleration. If port 8000 is occupied, use another port, such as 8080, in both the command and the browser address. Audio may require an initial interaction with the page.
 
-See the [simulation documentation](simulation/README.md) for additional details.
+Inside the simulation, compare the modeled chirp with the shaded 35–350 Hz analysis band, or switch to the strain plot to inspect the inspiral and ringdown. Open **Detector data** to see the measured spectrograms and the manuscript’s event-versus-background result.
+
+See the [simulation documentation](simulation/README.md) for the model and controls.
 
 ## Scientific methods
 

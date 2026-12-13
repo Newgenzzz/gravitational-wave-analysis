@@ -1,4 +1,4 @@
-/* Coalescence — binary black hole inspiral physics
+/* Black Hole Merger Simulation — binary black hole inspiral physics
  * Geometric units are used internally for the renderer (total Schwarzschild
  * radius = 1 scene unit). SI values are exposed for the HUD.
  *
@@ -13,6 +13,8 @@
   const G = 6.67430e-11;
   const C = 2.99792458e8;
   const MSUN = 1.98847e30;
+
+  const ANALYSIS_BAND = Object.freeze([35, 350]);
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -156,10 +158,34 @@
       };
     }
 
+    get duration() { return this.tMergePhys + this.ringDuration; }
+
+    seek(time) {
+      const t = clamp(time, 0, this.duration);
+      if (t < this.tMergePhys) {
+        const a = this.separationAt(t);
+        this.tVis = this.playScale * (1 - (a / this.a0) ** this.playPower);
+      } else {
+        const ringTime = t - this.tMergePhys;
+        this.tVis = this.cutoffPlayback + ringTime * this.mergeSlow;
+        if (t === this.duration) this.tVis += 1e-9;
+      }
+      this.step(0);
+    }
+
+    timeAtFrequency(frequency) {
+      const a = (G * this.Mkg / (Math.PI * frequency) ** 2) ** (1 / 3);
+      return clamp(this.tMergePhys - this.timeToMerge(a), 0, this.tMergePhys);
+    }
+
     step(dtVisWall) {
       this.tVis += dtVisWall * this.speed;
       // Invert the analytic playback clock, preserving the slowdown curve.
       if (this.tVis < this.cutoffPlayback) {
+        this.state = 'inspiral';
+        this.blend = 0;
+        this.ringVisT = 0;
+        this.ringAmp = 0;
         this.a = this.a0 * (1 - this.tVis / this.playScale) ** (1 / this.playPower);
         this.phase = this.orbitalPhaseAt(this.a);
         this.tRemaining = this.timeToMerge(this.a);
@@ -216,7 +242,7 @@
 
     exportCSV() {
       const metadata = {
-        model: 'Coalescence quadrupole + illustrative ringdown v1',
+        model: 'Black Hole Merger Simulation quadrupole + illustrative ringdown v1',
         assumptions: 'Circular nonspinning inspiral, Newtonian orbit, Peters radiation reaction. Strong-field extrapolation below 3 total Schwarzschild radii (illustrative marker). Single damped sinusoid matched in strain and slope, with no modeled plunge. Synthetic and uncalibrated.',
         units: { time_s: 's since simulation start', strain_normalized: 'dimensionless', gw_frequency_hz: 'Hz', separation_m: 'm (blank during ringdown)' },
         constants_si: { G, C, MSUN },
@@ -247,6 +273,7 @@
     return t * t * (3 - 2 * t);
   }
 
+  NS.AnalysisBand = ANALYSIS_BAND;
   NS.Binary = Binary;
   NS.physConst = { G, C, MSUN };
 })();

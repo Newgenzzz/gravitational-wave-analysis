@@ -1,4 +1,4 @@
-/* Coalescence — application core */
+/* Black Hole Merger Simulation — application core */
 (function () {
   'use strict';
   const NS = (window.BH = window.BH || {});
@@ -122,11 +122,12 @@
     constructor() {
       this.canvas = document.getElementById('view');
       this.params = new URLSearchParams(location.search);
+      this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const q = this.params.has('q') ? parseFloat(this.params.get('q')) : 1.24;
       this.binary = new NS.Binary({ q: clamp(q, 1, 4) });
       this.camera = new Camera();
       this.renderer = null;
-      this.paused = false;
+      this.paused = this.reducedMotion;
       this.prevState = 'inspiral';
       this.flash = 0;
       this.shake = 0;
@@ -145,7 +146,8 @@
       this.lensingTarget = 1;
       this.lensing = 1;
       this.ripples = false;
-      this.autoOrbit = true;
+      this.autoOrbit = !this.reducedMotion;
+      this.camera.autoOrbit = this.autoOrbit;
       this.lensingFade = 1;
       this.tourHint = '';
       this.ready = false;
@@ -153,7 +155,6 @@
       this.once = false;
       this.hud = new NS.Hud(this);
       this.bindCoreEvents();
-      document.getElementById('loadingStatus').textContent = 'curving spacetime…';
       setTimeout(() => this.start(), 80);
     }
 
@@ -188,6 +189,9 @@
         const ch = clamp(parseInt(this.params.get('chapter'), 10), 0, 6);
         this.hud.gotoChapter(ch, false);
       }
+      if (this.params.get('at') === 'analysis-band') {
+        this.seek(this.binary.timeAtFrequency(NS.AnalysisBand[0]));
+      }
       if (this.params.get('still') === '1' || this.params.get('paused') === '1') {
         this.setPaused(true);
       }
@@ -203,14 +207,15 @@
       setTimeout(() => document.getElementById('loading').style.display = 'none', 900);
       this.ready = true;
       requestAnimationFrame((t) => this.loop(t));
-      if (!this.params.has('tour') && !this.params.has('chapter') && !this.params.has('ui')) {
-        setTimeout(() => { if (!this.tourActive) this.hud.startTour(false, 0); }, 950);
-      }
     }
 
     showError(msg) {
       const el = document.getElementById('error');
-      el.textContent = msg;
+      el.textContent = msg + ' ';
+      const link = document.createElement('a');
+      link.href = 'gw150914.html';
+      link.textContent = 'Explore the GW150914 data';
+      el.append(link);
       el.classList.remove('hidden');
       document.getElementById('loading').classList.add('done');
     }
@@ -271,16 +276,21 @@
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (document.getElementById('modal').open) return;
+        if (e.key === 'Escape') {
+          this.hud.closePanel();
+          return;
+        }
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+            e.target?.closest('input, textarea, select, [contenteditable]')) return;
         const k = e.key.toLowerCase();
-        if (k === ' ' && e.target?.tagName !== 'BUTTON') { e.preventDefault(); this.setPaused(!this.paused); }
+        if (k === ' ' && !e.target?.closest('button, a')) { e.preventDefault(); this.togglePlayback(); }
         else if (k === 'r') this.restart();
         else if (k === 'l') this.hud.toggleLabels();
         else if (k === 'h') this.hud.toggleUI();
         else if (k === 'g') this.hud.toggleTour();
         else if (k === 'c') this.hud.togglePanel();
         else if (k === 'm') this.hud.toggleSound();
-        else if (k === 'escape') { this.hud.closeModal(); this.hud.closePanel(); }
         else if (k === 'arrowright' && this.tourActive) this.hud.gotoChapter((this.tourChapter + 1) % 7);
         else if (k === 'arrowleft' && this.tourActive) this.hud.gotoChapter((this.tourChapter + 6) % 7);
       });
@@ -298,6 +308,19 @@
       this.paused = v;
       this.hud.onPaused(v);
     }
+    togglePlayback() {
+      if (this.paused && this.binary.state === 'final') this.restart();
+      this.setPaused(!this.paused);
+    }
+    seek(time) {
+      this.setPaused(true);
+      this.binary.seek(time);
+      this.prevState = this.binary.state;
+      this.flash = 0;
+      this.shake = 0;
+      this.camera.shake = 0;
+      this.hud.onSeek();
+    }
     restart() {
       this.binary.reset();
       this.prevState = 'inspiral';
@@ -310,11 +333,7 @@
     }
     setMassRatio(q) {
       this.binary.q = clamp(parseFloat(q), 1, 4);
-      this.binary.reset();
-      this.prevState = 'inspiral';
-      this.flash = 0;
-      this.camera.shake = 0;
-      this.hud.onRestart();
+      this.restart();
     }
     setQuality(mode) {
       this.quality = mode;
@@ -338,11 +357,12 @@
 
       if (!this.paused) {
         this.binary.step(dt);
+        if (this.binary.state === 'final') this.setPaused(true);
       }
       // merger state transition effects
       if (this.prevState === 'inspiral' && this.binary.state !== 'inspiral') {
-        this.flash = 1.0;
-        this.shake = 0.55;
+        this.flash = this.reducedMotion ? 0 : 1.0;
+        this.shake = this.reducedMotion ? 0 : 0.55;
         this.hud.onMerger();
         this.camera.wantDist = Math.max(this.camera.wantDist, 23);
       }

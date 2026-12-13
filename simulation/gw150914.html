@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" class="study-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04060a">
+  <title>GW150914 data | Black Hole Merger Simulation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="study">
+  <main class="study-content">
+    <nav class="study-nav" aria-label="Project">
+      <a href="./">← Simulation</a>
+      <a href="../paper/main.pdf">Read the manuscript</a>
+    </nav>
+
+    <header class="study-intro">
+      <h1>GW150914 in the detector data</h1>
+      <p>The simulation shows why a shrinking orbit produces a chirp. The project looks for evidence of that transient in 32 seconds of calibrated strain recorded at LIGO Hanford (H1) and Livingston (L1).</p>
+    </header>
+
+    <section aria-labelledby="spectrograms">
+      <h2 id="spectrograms">Locating the transient</h2>
+      <p>After filtering to 35–350 Hz, the spectrograms show where power rises above each detector’s own background. Time is measured relative to the known event at GPS 1126259462.422. In the simulation, time starts when the modeled orbit begins.</p>
+      <div class="study-plots">
+        <figure>
+          <a href="../paper/figures/spectrogram_gw150914_short_win256.png">
+            <img src="../paper/figures/spectrogram_gw150914_short_win256.png" alt="Short-window spectrograms for Hanford and Livingston, with enhanced power near the known event time">
+          </a>
+          <figcaption><strong>62.5 ms windows.</strong> The shorter window localizes the transient more clearly in time. Fourier bins are 16 Hz apart.</figcaption>
+        </figure>
+        <figure>
+          <a href="../paper/figures/spectrogram_gw150914_long_win1024.png">
+            <img src="../paper/figures/spectrogram_gw150914_long_win1024.png" alt="Long-window spectrograms for Hanford and Livingston, showing transient power spread over a longer interval">
+          </a>
+          <figcaption><strong>250 ms windows.</strong> The longer window spreads the transient over more time and produces 4 Hz Fourier-bin spacing.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="correlation">
+      <h2 id="correlation">Comparing the event with the background</h2>
+      <p>The correlation analysis whitens both recordings, applies the 35–350 Hz bandpass, and shifts the detector pair to account for Livingston receiving the signal about 6.9 ms earlier. It compares the absolute Pearson correlation in the 0.12-second event window with 223 nearby windows of the same duration.</p>
+      <div class="study-result">
+        <dl>
+          <div><dt>Event correlation</dt><dd>0.7181</dd></div>
+          <div><dt>Highest background correlation</dt><dd>0.3226</dd></div>
+          <div><dt>Background windows at or above the event</dt><dd>0 of 223</dd></div>
+        </dl>
+        <figure>
+          <a href="../paper/figures/event_vs_background.png">
+            <img src="../paper/figures/event_vs_background.png" loading="lazy" alt="Histogram of background correlations, with the event correlation marked to the right">
+          </a>
+          <figcaption>The event stands out in this recording. The comparison describes the sampled local background around a known event.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="model-connection">
+      <h2 id="model-connection">Connecting the model and the measurement</h2>
+      <p>Open <a href="./?at=analysis-band">the model at 35 Hz</a> to see where the modeled chirp enters the analysis band. The blue region marks the frequencies retained by the detector analysis. The simulated strain is normalized and the ringdown is illustrative. The project’s detector correlation uses the two LIGO recordings.</p>
+      <p>The figures and values above come from the manuscript run at commit <code>189a6ae</code>. The repository README lists the commands to regenerate them.</p>
+      <nav class="study-nav" aria-label="Sources">
+        <a href="../README.md">Project README</a>
+        <a href="https://gwosc.org/events/GW150914/">GWOSC data release</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

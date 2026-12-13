@@ -1,4 +1,4 @@
-/* Coalescence — HUD, guided tour, controls, sonification */
+/* Black Hole Merger Simulation — HUD, guided tour, controls, sonification */
 (function () {
   'use strict';
   const NS = (window.BH = window.BH || {});
@@ -9,7 +9,7 @@
       kicker: 'THE BINARY',
       title: 'A dance written in gravity',
       body: 'Two black holes — <b>{{m1}}</b> and <b>{{m2}}</b> times the mass of the Sun — circle a common centre, bound to each other by their own curved spacetime. The dark disc is a <em>shadow</em>. The bright accretion disc illustrates how gravity bends light.',
-      hint: 'This is a GW150914-like system, slowed down so you can watch. Drag to look around.',
+      hint: 'The default masses are inspired by GW150914. The animation is slowed for viewing.',
       cam: { yaw: 0.72, pitch: 0.34, dist: 19.5, fov: 40, follow: 'com' },
       labels: 'general', orbit: false, ripples: false
     },
@@ -40,8 +40,8 @@
     {
       kicker: 'THE CHIRP',
       title: 'It gets faster, and louder',
-      body: 'The waves carry away energy and angular momentum, so the orbit shrinks. A tighter orbit means a higher frequency and a stronger wave — the frequency and amplitude climb together. This rising tone is the <em>chirp</em> that LIGO heard on 14 September 2015.',
-      hint: 'Watch the curve in the strain panel steepen as the end approaches.',
+      body: 'The waves carry away energy and angular momentum, so the orbit shrinks. A tighter orbit means a higher frequency and a stronger wave — the frequency and amplitude climb together. This rising frequency is the <em>chirp</em>. The GW150914 data page shows how the project looks for a transient in the measured detector strain.',
+      hint: 'Select 35 Hz below the plot to see where the model enters the analysis band.',
       cam: { yaw: 0.62, pitch: 0.27, dist: 17.5, fov: 38, follow: 'com' },
       labels: 'none', orbit: false, ripples: true
     },
@@ -188,7 +188,8 @@
       this.bind();
       this.gotoChapter(0, false);
       this.hideTour();
-      this.onPaused(false);
+      this.onPaused(this.app.paused);
+      this.$('tAuto').checked = this.app.autoOrbit;
       this.onRestart();
       this.syncQuality();
     }
@@ -201,14 +202,35 @@
       $('btnSound').addEventListener('click', () => this.toggleSound());
       $('btnPanel').addEventListener('click', () => this.togglePanel());
       $('panelClose').addEventListener('click', () => this.closePanel());
-      $('btnPlay').addEventListener('click', () => this.app.setPaused(!this.app.paused));
+      $('btnPlay').addEventListener('click', () => this.app.togglePlayback());
       $('btnRestart').addEventListener('click', () => this.app.restart());
+      $('btnWavePlay').addEventListener('click', () => this.app.togglePlayback());
+      $('timeline').addEventListener('input', (event) => {
+        const slider = event.target;
+        this.app.seek(this.app.binary.duration * slider.valueAsNumber / Number(slider.max));
+      });
+      $('btnFrequency').addEventListener('click', () => this.setPlot('frequency'));
+      $('btnStrain').addEventListener('click', () => this.setPlot('strain'));
+      $('btnBandStart').addEventListener('click', () => {
+        this.setPlot('frequency');
+        this.app.seek(this.app.binary.timeAtFrequency(NS.AnalysisBand[0]));
+      });
+      $('btnStrongField').addEventListener('click', () => {
+        const binary = this.app.binary;
+        this.setPlot('frequency');
+        this.app.seek(binary.tMergePhys - binary.timeToMerge(binary.strongFieldA * binary.RsTot));
+      });
+      $('btnRingdown').addEventListener('click', () => {
+        this.setPlot('strain');
+        this.app.seek(this.app.binary.tMergePhys);
+      });
+      $('btnDefaultMass').addEventListener('click', () => this.app.setMassRatio(1.24));
       $('btnExport').addEventListener('click', () => {
         const b = this.app.binary;
         const url = URL.createObjectURL(new Blob([b.exportCSV()], { type: 'text/csv;charset=utf-8' }));
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'coalescence-q' + b.q + '.csv';
+        link.download = 'synthetic-inspiral-q' + b.q + '.csv';
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       });
@@ -229,8 +251,6 @@
         const v = parseFloat(q.value);
         $('qOut').textContent = v.toFixed(2);
         this.app.setMassRatio(v);
-        this.updateMassLabel();
-        this.gotoChapter(this.tourChapter, false);
       });
       $('tLens').addEventListener('change', (e) => {
         this.app.setLensing(e.target.checked);
@@ -263,6 +283,21 @@
 
       this.$('massOut').textContent = this.massLine();
       this.$('speedOut').textContent = '1.00×';
+    }
+
+    setPlot(mode) {
+      const frequency = mode === 'frequency';
+      this.wave.mode = mode;
+      this.$('btnFrequency').setAttribute('aria-pressed', String(frequency));
+      this.$('btnStrain').setAttribute('aria-pressed', String(!frequency));
+      this.$('waveTitle').textContent = frequency ? 'Simulated frequency' : 'Simulated strain';
+      this.$('waveUnits').textContent = frequency ? 'Hz · logarithmic scale' : 'Normalized amplitude · dimensionless';
+      this.$('wave').setAttribute('aria-label', frequency
+        ? 'Simulated inspiral frequency versus physical time, with the 35 to 350 hertz analysis band shaded'
+        : 'Normalized simulated strain versus physical time');
+      this.$('polar').hidden = frequency;
+      this.wave.resize();
+      this.updateMetrics();
     }
 
     massLine() {
@@ -356,7 +391,7 @@
         return b.state === 'final' ? 'Final remnant visualization.' : 'Inspiral cutoff reached. Illustrative ringdown.';
       }
       if (ch.kicker === 'THE BINARY') return `separation ${A.toFixed(2)} Rₛ. Drag to orbit, scroll to zoom.`;
-      if (ch.kicker === 'BENT LIGHT') return 'lensing is on. Try the Lensing switch in Controls.';
+      if (ch.kicker === 'BENT LIGHT') return 'Use Approximate lensing in Controls to compare the views.';
       if (ch.kicker === 'ACCRETION DISC') return 'the bright limb is coming toward you.';
       if (ch.kicker === 'GRAVITATIONAL WAVES') return 'the wave sheets are exaggerated and move outward.';
       if (ch.kicker === 'THE CHIRP') return `GW frequency ${b.freqGWAt(b.a).toFixed(0)} Hz · ${this.formatRemaining(b.tRemaining)} to the model cutoff`;
@@ -381,6 +416,7 @@
     /* ---------- events from app ---------- */
     onPaused(v) {
       this.$('btnPlay').textContent = v ? 'Play' : 'Pause';
+      this.$('btnWavePlay').textContent = v ? 'Play' : 'Pause';
       this.sound?.update(this.app.binary, v);
     }
     onRestart() {
@@ -393,7 +429,16 @@
       this.app.ripples = !!CHAPTERS[this.tourChapter].ripples;
       this.$('tRipples').checked = this.app.ripples;
       this.updateMassLabel();
+      if (this.tourVisible) this.$('tourBody').innerHTML = this.fmt(CHAPTERS[this.tourChapter].body);
       this.lastHud = 0;
+    }
+    onSeek() {
+      clearTimeout(this._mergeHide);
+      clearTimeout(this._autoChapter);
+      this.$('hint2').classList.add('hidden');
+      this._replay = null;
+      this.sound?.stopAccent();
+      this.updateMetrics();
     }
     onMerger() {
       const h = this.$('hint2');
@@ -435,18 +480,26 @@
     togglePanel() {
       const p = this.$('panel');
       const open = !p.classList.contains('open');
-      p.classList.toggle('open', open);
-      this.$('btnPanel').setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) this.$('btnPanel').textContent = 'Close';
-      else this.$('btnPanel').textContent = 'Controls';
+      if (!open) {
+        this.closePanel();
+        return;
+      }
+      p.inert = false;
+      p.classList.add('open');
+      this.$('btnPanel').setAttribute('aria-expanded', 'true');
+      this.$('btnPanel').textContent = 'Close';
+      this.$('panelClose').focus();
     }
     closePanel() {
-      this.$('panel').classList.remove('open');
+      const panel = this.$('panel');
+      if (panel.contains(document.activeElement)) this.$('btnPanel').focus();
+      panel.classList.remove('open');
+      panel.inert = true;
       this.$('btnPanel').setAttribute('aria-expanded', 'false');
       this.$('btnPanel').textContent = 'Controls';
     }
-    openModal() { this.$('modal').classList.remove('hidden'); }
-    closeModal() { this.$('modal').classList.add('hidden'); }
+    openModal() { this.$('modal').showModal(); }
+    closeModal() { this.$('modal').close(); }
     toggleUI(force) {
       const hide = typeof force === 'boolean' ? force : !this.app.uiHidden;
       this.app.uiHidden = hide;
@@ -529,18 +582,22 @@
       this.$('mSlow').textContent = slow === null ? '—' : '×' + Math.round(slow);
       this.$('mSlowNote').textContent = this.app.paused ? 'paused' : 'slow motion';
 
-      this.$('waveNow').textContent = b.tPhys.toFixed(3) + ' s';
+      const time = b.tPhys.toFixed(3);
+      this.$('waveNow').textContent = time + ' s';
+      const timeline = this.$('timeline');
+      timeline.value = Math.round(b.tPhys / b.duration * Number(timeline.max));
+      timeline.setAttribute('aria-valuetext', time + ' seconds');
       this.$('waveMode').textContent = inspiral
-        ? (strongField ? 'STRONG-FIELD EXTRAPOLATION' : 'APPROXIMATE INSPIRAL')
-        : b.state === 'final' ? 'FINAL REMNANT' : 'ILLUSTRATIVE RINGDOWN';
+        ? (strongField ? 'Strong-field extrapolation' : 'Inspiral')
+        : b.state === 'final' ? 'Final remnant' : 'Illustrative ringdown';
       if (this._replay) {
         this.$('hint2').textContent = b.state === 'final'
           ? 'Final remnant visualization · Replay ↺'
           : 'Inspiral cutoff reached · illustrative ringdown · Replay ↺';
       }
-      this.$('waveFact').textContent = inspiral
-        ? 'Shading marks strong-field extrapolation'
-        : 'Plot shows the illustrative ringdown';
+      this.$('waveFact').textContent = this.wave.mode === 'frequency'
+        ? 'Blue band · 35–350 Hz'
+        : inspiral ? 'Amber shading · strong-field extrapolation' : 'Ringdown close-up';
 
       const perf = this.$('fps');
       perf.textContent = this.app.measuredFps.toFixed(0);

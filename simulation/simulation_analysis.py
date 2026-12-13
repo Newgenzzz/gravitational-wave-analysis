@@ -26,12 +26,12 @@ def plot_simulation(df, metadata, output_path):
     ax1.set_ylabel("Normalized strain (dimensionless)")
     ax2.set_ylabel("GW Frequency (Hz)")
     ax2.set_xlabel("Time (s)")
-    ax1.set_title("Synthetic Coalescence waveform (not LIGO data)")
+    ax1.set_title("Synthetic inspiral and illustrative ringdown")
     ax1.legend()
     plt.savefig(output_path, dpi=200)
 
 if __name__=="__main__":
-    df, metadata=load_simulation("data/coalescence_export.csv")
+    df, metadata=load_simulation("data/synthetic_inspiral.csv")
     print(df.shape)
     print(metadata["m1_solar"])
 

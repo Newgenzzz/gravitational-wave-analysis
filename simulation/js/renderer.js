@@ -1,4 +1,4 @@
-/* Coalescence — WebGL2 renderer */
+/* Black Hole Merger Simulation — WebGL2 renderer */
 (function () {
   'use strict';
   const NS = (typeof window !== 'undefined' ? (window.BH = window.BH || {}) : (globalThis.BH = globalThis.BH || {}));

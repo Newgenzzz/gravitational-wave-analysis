@@ -35,7 +35,7 @@ rule all:
 
 rule simulation_analysis:
     input:
-        csv="data/coalescence_export.csv",
+        csv="data/synthetic_inspiral.csv",
         script="simulation/simulation_analysis.py"
     output:
         "results/figures/simulation_plot.png"

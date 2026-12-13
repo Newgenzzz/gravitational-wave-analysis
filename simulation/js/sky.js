@@ -1,4 +1,4 @@
-/* Coalescence — procedural deep-sky cubemap.
+/* Black Hole Merger Simulation — procedural deep-sky cubemap.
  * A 1024px/face cubemap: faint nebula + ~22k stars, generated once at load.
  */
 (function () {

@@ -1,4 +1,4 @@
-/* Coalescence — HUD visualisations: SVG physics labels, strain plot, test-mass ring */
+/* Black Hole Merger Simulation — HUD visualisations: SVG physics labels, strain plot, test-mass ring */
 (function () {
   'use strict';
   const NS = (window.BH = window.BH || {});
@@ -224,24 +224,24 @@
       this.wctx = this.wave.getContext('2d');
       this.rctx = this.ringC.getContext('2d');
       this.trace = null;
+      this.mode = 'frequency';
       this.lastDraw = 0;
-      this.w = 500; this.h = 104; this.dpr = 1;
+      this.w = 500; this.h = 132;
       this.resize();
     }
 
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.dpr = dpr;
-      for (const [cv, ctx, hh] of [[this.wave, this.wctx, 104], [this.ringC, this.rctx, 86]]) {
+      for (const [cv, ctx] of [[this.wave, this.wctx], [this.ringC, this.rctx]]) {
         const rect = cv.getBoundingClientRect();
         const ww = Math.max(60, rect.width || 300);
         cv.width = Math.round(ww * dpr);
-        cv.height = Math.round(hh * dpr);
+        cv.height = Math.round(Math.max(1, rect.height) * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       const wr = this.wave.getBoundingClientRect();
       this.w = Math.max(60, wr.width || 500);
-      this.h = 104;
+      this.h = Math.max(1, wr.height);
       this.trace = null;
     }
 
@@ -249,40 +249,50 @@
       if (now - this.lastDraw < 33) return;
       this.lastDraw = now;
       this.drawWave();
-      this.drawRing();
+      if (this.mode === 'strain' && this.ringC.clientWidth) this.drawRing();
     }
 
     drawWave() {
       const ctx = this.wctx, w = this.w, h = this.h;
       const b = this.app.binary;
-      const ring = b.state !== 'inspiral';
+      const frequency = this.mode === 'frequency';
+      const ring = !frequency && b.state !== 'inspiral';
       const start = ring ? b.tMergePhys : 0;
       const duration = ring ? b.ringDuration : b.tMergePhys;
       const end = start + duration;
-      const x0 = 24, x1 = w - 27, top = 9, bottom = h - 18;
+      const x0 = 32, x1 = w - 27, top = 9, bottom = h - 18;
       const mid = (top + bottom) / 2, amplitude = (bottom - top) / 2;
       const xAt = (t) => x0 + (t - start) / duration * (x1 - x0);
-      const yAt = (strain) => mid - strain * amplitude;
+      const yAt = frequency
+        ? (f) => bottom - Math.log(f / 10) / Math.log(500 / 10) * (bottom - top)
+        : (strain) => mid - strain * amplitude;
 
-      if (this.trace?.waveform !== b.waveform || this.trace.ring !== ring) {
+      if (this.trace?.waveform !== b.waveform || this.trace.ring !== ring || this.trace.mode !== this.mode) {
         const path = new Path2D();
-        const cutoff = b.ringStrain(0);
-        path.moveTo(x0, yAt(ring ? cutoff : b.waveform.samples[0][1]));
-        for (const [t, strain] of b.waveform.samples) {
-          if (t > start && t <= end) path.lineTo(xAt(t), yAt(strain));
+        const cutoff = frequency ? b.freqGWAt(b.af) : b.ringStrain(0);
+        const first = frequency ? b.freqGWAt(b.a0) : b.waveform.samples[0][1];
+        path.moveTo(x0, yAt(ring ? cutoff : first));
+        for (const [t, strain, f] of b.waveform.samples) {
+          if (t > start && t < end) path.lineTo(xAt(t), yAt(frequency ? f : strain));
         }
-        if (!ring) path.lineTo(x1, yAt(cutoff));
-        this.trace = { waveform: b.waveform, ring, path };
+        path.lineTo(x1, yAt(ring ? b.ringStrain(b.ringDuration) : cutoff));
+        this.trace = { waveform: b.waveform, ring, mode: this.mode, path };
       }
 
       ctx.clearRect(0, 0, w, h);
+      if (frequency) {
+        const [low, high] = NS.AnalysisBand;
+        ctx.fillStyle = 'rgba(124,199,228,0.16)';
+        ctx.fillRect(x0, yAt(high), x1 - x0, yAt(low) - yAt(high));
+      }
       ctx.font = '9px monospace';
       ctx.fillStyle = '#aaa398';
       ctx.strokeStyle = 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.textAlign = 'right';
-      for (const value of [-1, 0, 1]) {
+      const ticks = frequency ? [10, NS.AnalysisBand[0], 100, NS.AnalysisBand[1]] : [-1, 0, 1];
+      for (const value of ticks) {
         const y = yAt(value);
         ctx.moveTo(x0, y); ctx.lineTo(x1, y);
         ctx.fillText(String(value), x0 - 4, y + 3);
@@ -316,7 +326,8 @@
       ctx.strokeStyle = ring ? '#7cc7e4' : '#e9a465';
       ctx.beginPath(); ctx.moveTo(px, top - 2); ctx.lineTo(px, bottom); ctx.stroke();
       ctx.fillStyle = ctx.strokeStyle;
-      ctx.beginPath(); ctx.arc(px, yAt(b.strainNow()), 2, 0, 2 * Math.PI); ctx.fill();
+      const value = frequency ? b.freqGWAt(b.a) : b.strainNow();
+      ctx.beginPath(); ctx.arc(px, yAt(value), 2, 0, 2 * Math.PI); ctx.fill();
     }
 
     drawRing() {

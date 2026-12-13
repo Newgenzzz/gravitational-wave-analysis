@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050608">
-<title>Coalescence — a binary black hole merger</title>
+<title>Black Hole Merger Simulation</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -16,15 +16,16 @@
     <div class="brand">
       <div class="brand-orbit" aria-hidden="true"><i></i><i></i></div>
       <div class="brand-text">
-        <h1>COALESCENCE</h1>
-        <p>two black holes, one spacetime</p>
+        <h1>Black Hole Merger Simulation</h1>
+        <p>Binary inspiral simulation</p>
       </div>
     </div>
     <nav class="actions" aria-label="Main">
+      <a class="btn" href="gw150914.html">Detector data</a>
       <button id="btnTour" class="btn btn-accent"><span class="dot"></span><span>Guided tour</span></button>
       <button id="btnLabels" class="btn" aria-pressed="true">Labels</button>
       <button id="btnSound" class="btn" aria-pressed="false" title="Sonify the simulated frequency and envelope">Sound</button>
-      <button id="btnPanel" class="btn" aria-expanded="false">Controls</button>
+      <button id="btnPanel" class="btn" aria-controls="panel" aria-expanded="false">Controls</button>
     </nav>
   </header>
 
@@ -54,7 +55,7 @@
     </div>
     <div class="metric">
       <span>GW frequency</span>
-      <b><em id="mFreq">13</em><small>Hz</small></b>
+      <b><em id="mFreq">—</em><small>Hz</small></b>
     </div>
     <div class="metric">
       <span>time to cutoff</span>
@@ -62,34 +63,50 @@
     </div>
     <div class="metric metric-slow">
       <span>playback</span>
-      <b><em id="mSlow">×13</em><small id="mSlowNote">slow motion</small></b>
+      <b><em id="mSlow">—</em><small id="mSlowNote">slow motion</small></b>
     </div>
   </section>
 
-  <section class="wavepanel" id="wavePanel" aria-label="Normalized simulated strain versus physical time">
+  <section class="wavepanel" id="wavePanel" aria-labelledby="waveTitle">
     <div class="wave-head">
-      <div class="wave-title">Normalized simulated strain (dimensionless)</div>
-      <div class="wave-mode" id="waveMode">APPROXIMATE INSPIRAL</div>
+      <div>
+        <h2 class="wave-title" id="waveTitle">Simulated frequency</h2>
+        <p class="wave-units" id="waveUnits">Hz · logarithmic scale</p>
+      </div>
+      <div class="seg wave-views" role="group" aria-label="Plot quantity">
+        <button id="btnFrequency" type="button" aria-pressed="true">Frequency</button>
+        <button id="btnStrain" type="button" aria-pressed="false">Strain</button>
+      </div>
     </div>
     <div class="wave-body">
-      <div class="polar">
+      <div class="polar" id="polar" hidden>
         <canvas id="ring" width="150" height="150"></canvas>
         <div class="polar-cap">test-mass ring<br><span>strain exaggerated</span></div>
       </div>
       <div class="wave-plot">
-        <canvas id="wave" width="1000" height="220" role="img" aria-label="Normalized simulated strain versus physical time from simulation start"></canvas>
+        <canvas id="wave" width="1000" height="220" role="img" aria-label="Simulated inspiral frequency versus physical time, with the 35 to 350 hertz analysis band shaded"></canvas>
         <div class="wave-labels">Physical time since start (s)</div>
       </div>
     </div>
+    <div class="timeline">
+      <button class="btn" id="btnWavePlay" type="button">Pause</button>
+      <input id="timeline" type="range" min="0" max="10000" value="0" aria-label="Seek through simulated physical time">
+    </div>
     <div class="wave-foot">
-      <span>Physical time <span id="waveNow">0.000 s</span></span>
-      <span class="wave-fact" id="waveFact">Shading marks strong-field extrapolation</span>
+      <span id="waveNow">0.000 s</span>
+      <span class="wave-fact" id="waveFact">Blue band · 35–350 Hz</span>
+      <span class="wave-mode" id="waveMode">Inspiral</span>
+    </div>
+    <div class="wave-checkpoints" aria-label="Model checkpoints">
+      <button id="btnBandStart" class="btn" type="button">35 Hz</button>
+      <button id="btnStrongField" class="btn" type="button">Strong-field marker</button>
+      <button id="btnRingdown" class="btn" type="button">Ringdown</button>
     </div>
   </section>
 
-  <div id="hint" class="hint">drag to orbit · scroll to zoom · space to pause</div>
+  <div id="hint" class="hint">Drag to orbit · Scroll to zoom · Space to pause</div>
 
-  <aside id="panel" class="panel" aria-label="Controls">
+  <aside id="panel" class="panel" aria-label="Controls" inert>
     <div class="panel-head">
       <span>CONTROLS</span>
       <button id="panelClose" aria-label="Close controls">×</button>
@@ -110,7 +127,8 @@
           <input id="q" type="range" min="1" max="4" step="0.01" value="1.24">
         </label>
         <div class="tiny" id="massOut">36.0 + 29.0 M☉ · total 65 M☉</div>
-        <button id="btnExport" class="btn btn-wide btn-quiet">Export CSV</button>
+        <button id="btnDefaultMass" class="btn btn-wide model-actions" type="button">Reset mass ratio</button>
+        <button id="btnExport" class="btn btn-wide btn-quiet">Export synthetic CSV</button>
       </div>
 
       <div class="group">
@@ -150,13 +168,13 @@
   <div id="loading" class="loading">
     <div class="loading-inner">
       <div class="loading-mark"><i></i><i></i></div>
-      <div class="loading-title">COALESCENCE</div>
-      <div class="loading-status" id="loadingStatus">curving spacetime…</div>
+      <div class="loading-title">Black Hole Merger Simulation</div>
+      <div class="loading-status" id="loadingStatus">Starting WebGL…</div>
       <div class="loading-bar"><i></i></div>
     </div>
   </div>
 
-  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <dialog id="modal" class="modal" aria-labelledby="modalTitle">
     <div class="modal-card">
       <button id="modalClose" class="modal-close" aria-label="Close">×</button>
       <div class="modal-kicker">NOTES ON THE MODEL</div>
@@ -176,14 +194,14 @@
           <h3>Time</h3>
           <p>The waveform and CSV use physical seconds since the simulation began. Playback slows the motion for viewing. The playback multiplier does not affect the exported samples.</p>
           <h3>Numbers</h3>
-          <p>The default masses of about 36 and 29&nbsp;M<sub>☉</sub> are inspired by GW150914. The remnant parameters are illustrative estimates. Real LIGO strain is a separate measurement.</p>
+          <p>The default masses of about 36 and 29&nbsp;M<sub>☉</sub> are inspired by GW150914. The remnant parameters are illustrative estimates. Explore the <a href="gw150914.html">recorded GW150914 analysis</a> for the measured signal.</p>
         </div>
       </div>
       <div class="modal-foot">The two-centre ray-bending approximation is designed for real-time rendering. A physical plunge and merger require a relativistic waveform model.</div>
     </div>
-  </div>
+  </dialog>
 
-  <div id="error" class="error hidden"></div>
+  <div id="error" class="error hidden" role="alert"></div>
 </div>
 
 <script src="js/physics.js"></script>

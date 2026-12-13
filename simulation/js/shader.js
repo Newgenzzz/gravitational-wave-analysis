@@ -1,4 +1,4 @@
-/* Coalescence — shaders */
+/* Black Hole Merger Simulation — shaders */
 (function () {
   'use strict';
   const NS = (typeof window !== 'undefined' ? (window.BH = window.BH || {}) : (globalThis.BH = globalThis.BH || {}));
