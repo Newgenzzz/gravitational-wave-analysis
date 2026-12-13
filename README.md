@@ -356,6 +356,14 @@ The table lists project roles and contributions. See the manuscript for the form
 | M. Quliyev (PE) | STFT and window-size comparison |
 | Y. Shekerov (CE2) | Spectral noise characterization, Butterworth filter design and passband comparison, whitening experiments, and validation with synthetic signals and Python tests |
 
+### CE2 — Data Sources, Technical References and AI Assistance
+
+**Data source:** The H1 and L1 gravitational-wave strain recordings were obtained from the GW150914 dataset published by the Gravitational Wave Open Science Center (GWOSC) [4]. The files were downloaded from a Zenodo mirror [10], which identifies GWOSC as the original source and provides matching MD5 checksums.
+
+**Technical references:** The GWOSC signal-processing tutorial [3] was used as a reference for understanding PSD, ASD, filtering and whitening. SciPy documentation was also consulted for Welch's method [7], Butterworth filter design [8] and forward-backward filtering with `sosfiltfilt` [9].
+
+**AI assistance:** ChatGPT (OpenAI) was used as a supplementary tool, particularly for understanding, implementing and debugging the Butterworth band-pass filtering process using second-order sections and forward-backward filtering. It also helped with understanding parts of the code and testing process. I ran the scripts, generated the plots, checked the numerical results and reviewed the outputs myself. AI assistance was partial and did not replace my own work.
+
 ## AI use disclosure
 
 Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
@@ -368,6 +376,10 @@ Gemini was used for brainstorming and for generating new ideas for the project. 
 4. [Gravitational Wave Open Science Center — GW150914 event data](https://gwosc.org/events/GW150914/).
 5. Peters, P. C. (1964). [Gravitational Radiation and the Motion of Two Point Masses](https://doi.org/10.1103/PhysRev.136.B1224). *Physical Review*, 136, B1224–B1232.
 6. Virtanen, P., et al. (2020). [SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python](https://doi.org/10.1038/s41592-019-0686-2). *Nature Methods*, 17, 261–272.
+7. SciPy Developers. *scipy.signal.welch — Estimate power spectral density using Welch's method.* https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html
+8. SciPy Developers. *scipy.signal.butter — Butterworth digital and analog filter design.* https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.butter.html
+9. SciPy Developers. *scipy.signal.sosfiltfilt — Forward-backward filtering using second-order sections.* https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.sosfiltfilt.html
+10. LIGO Scientific Collaboration and Virgo Collaboration. *LIGO Gravitational Wave Strain Data — GW150914 and GW170817 Events.* Zenodo. https://zenodo.org/records/16284550
 
 ## License
 
