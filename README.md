@@ -6,9 +6,7 @@
 
 Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ), Baku, Azerbaijan
 
-This project investigates how standard computational methods can recover evidence of the first directly detected gravitational-wave event, GW150914, from public LIGO detector measurements. It combines an interactive binary black hole simulation with a Python analysis pipeline for noise characterization, filtering, whitening, time-frequency analysis and inter-detector correlation.
-
-The objective is to study an established event, not to claim a new discovery or reproduce the full LIGO detection significance. The analysis is configured through `config.yaml` and automated using Snakemake.
+This project examines how standard signal-processing methods recover evidence of GW150914 from public LIGO strain recordings. A Snakemake workflow characterizes detector noise, generates spectrograms, and compares the correlation at the known event time with correlations in nearby background windows. An interactive binary black hole simulation illustrates the inspiral that produces the characteristic chirp.
 
 ## Contents
 
@@ -30,13 +28,11 @@ The objective is to study an established event, not to claim a new discovery or 
 
 ## Research question
 
-Can standard signal-processing and statistical methods recover evidence of GW150914 from the public 32-second Hanford and Livingston strain recordings, and how does the correlation between the detectors at the known event time compare with nearby background windows?
-
-The investigation connects three complementary components: a physical model explaining the expected inspiral chirp, signal processing revealing time-frequency structure, and a numerical comparison of the event with local background measurements.
+How does the correlation between Hanford and Livingston at the known time of GW150914 compare with correlations in nearby background windows from the same 32-second recordings?
 
 ## Dataset
 
-The primary dataset is the public GW150914 strain data from the **[Gravitational Wave Open Science Center (GWOSC)](https://gwosc.org/events/GW150914/)**. The same dataset source is cited in the research paper.
+The analysis uses public Hanford and Livingston strain recordings from the [Gravitational Wave Open Science Center (GWOSC)](https://gwosc.org/events/GW150914/).
 
 GW150914 was observed on September 14, 2015, at an estimated luminosity distance of approximately 1.3 billion light-years. The original discovery paper reported a frequency evolution of approximately 35–250 Hz, a peak strain of approximately $10^{-21}$, and component black hole masses of approximately 36 and 29 solar masses. Its matched-filter search recovered the signal with a signal-to-noise ratio of 24 and a detection significance exceeding $5.1\sigma$ [1].
 
@@ -57,15 +53,13 @@ The raw recordings are stored locally in `data/raw/`:
 - `H-H1_LOSC_4_V2-1126259446-32.hdf5`
 - `L-L1_LOSC_4_V2-1126259446-32.hdf5`
 
-The workflow automatically acquires the missing recordings and verifies them against recorded MD5 checksums. The data loader checks finite strain values and the expected sampling frequency. The inspection logs report that the main data-quality mask is fully set for all 32 seconds in both detectors. The L1 injection mask does not assert the absence of continuous-wave hardware injections, and the mask alone does not establish their effect on this analysis. These checks are not a substitute for a complete detector-quality investigation.
+The workflow downloads missing recordings and verifies their MD5 checksums. The data loader checks for finite strain values and confirms the expected sampling frequency. The inspection logs show that the main data-quality mask is set throughout both recordings. The L1 injection mask leaves the presence and impact of continuous-wave hardware injections unresolved.
 
-A raw-strain comparison of the two detectors is generated as a diagnostic; both calibrated series are dominated by low-frequency noise, which motivates the filtering and whitening stages.
-
-A separate dataset, `data/coalescence_export.csv`, contains the time series exported from the interactive simulation. It is synthetic and is used for physical illustration, not as measured detector strain or a matched-filter template.
+The raw-strain comparison shows that low-frequency noise dominates both recordings, motivating the filtering and whitening steps. The separate file `data/coalescence_export.csv` contains a synthetic waveform from the interactive simulation for illustrating inspiral physics.
 
 ## Installation
 
-The scientific workflow uses Python 3.11.9, NumPy, SciPy, Matplotlib, pandas, h5py, pytest and Snakemake. Primary Python dependency versions are pinned in `environment.yml`.
+The workflow uses Python 3.11.9 and Snakemake 8.25.5. The analysis and test dependencies are pinned in [environment.yml](environment.yml).
 
 Prerequisites:
 
@@ -91,7 +85,7 @@ python --version
 snakemake --version
 ```
 
-The environment specifies Python 3.11.9 and Snakemake 8.25.5. If your shell still resolves Python to the system interpreter after activation, check `command -v python` and your PATH ordering. On Bash-compatible shells, `export PATH="$CONDA_PREFIX/bin:$PATH"` can restore the correct priority for the current session.
+If either version differs, check that the `gw-analysis` environment is active and that your shell resolves both commands from it.
 
 ## Reproducing the analysis
 
@@ -108,7 +102,7 @@ git checkout 189a6ae
 snakemake --cores 1
 ```
 
-Snakemake manages the analysis dependencies and generates the declared outputs. The workflow covers data acquisition, synthetic inspiral analysis, detector comparison, spectral noise characterization, filter design and comparison, whitening trials, inter-detector correlation and both spectrogram window sizes.
+The workflow covers data acquisition, synthetic inspiral analysis, detector comparison, noise characterization, filter experiments, whitening, inter-detector correlation, and spectrogram generation.
 
 To inspect the execution plan without running the analysis:
 
@@ -116,7 +110,7 @@ To inspect the execution plan without running the analysis:
 snakemake --cores 1 -n
 ```
 
-Analysis settings, including the event reference time, correlation lag, frequency band and background exclusions, are centralized in `config.yaml`. The individual experiments use their documented parameters; in particular, the filtering comparison and correlation analysis use different frequency bands.
+Shared settings such as the event time, correlation lag, and background exclusions are defined in [config.yaml](config.yaml). The filter comparison and correlation analysis use the passbands described under [Scientific methods](#scientific-methods).
 
 Generated results are stored under `results/`. The main outputs used in the paper are:
 
@@ -130,7 +124,7 @@ Generated results are stored under `results/`. The main outputs used in the pape
 | `results/figures/event_vs_background.png` | Event correlation compared with background windows |
 | `results/tables/statistics_summary.csv` | Numerical correlation results |
 
-Generated files may not be present immediately after cloning the repository. Run Snakemake before attempting to open them. Older output directories from previous runs should not be confused with the current workflow outputs.
+Run Snakemake to generate these files locally.
 
 The reported manuscript run used commit `189a6ae` and completed 11 scheduled Snakemake jobs. The checksum-verified recordings were already present, so that run did not exercise the download rule. Both spectrogram window sizes were generated.
 
@@ -257,7 +251,7 @@ The decrease indicates that much of the original variation lies outside the reta
 
 The spectrogram comparison shows enhanced transient power near the known event time in both detectors. The short window provides better temporal localization, while the long window provides more closely spaced frequency bins at the cost of spreading the transient over a longer interval. This illustrates the time-frequency trade-off.
 
-After reproducing the workflow, inspect the [short-window spectrogram](results/figures/spectrogram_gw150914_short_win256.png) and [long-window spectrogram](results/figures/spectrogram_gw150914_long_win1024.png) locally. The color scale represents power relative to the per-detector spectral median, not absolute strain power or SNR.
+The workflow writes both plots to `results/figures/`. Each color scale represents power relative to that detector’s median background power at the same frequency.
 
 ### Event versus background
 
@@ -303,7 +297,7 @@ node --test simulation/tests/*.test.cjs
 
 In the latest reported local verification, **17 Python tests and 5 JavaScript tests passed**. The JavaScript tests cover selected physics calculations, deterministic CSV generation, waveform continuity, playback and audio behavior.
 
-A successful Snakemake dry run indicates that requested outputs are present and considered up to date; it is not, on its own, proof of a fresh end-to-end reproduction. A full reproduction should be checked separately on a clean checkout.
+A Snakemake dry run shows which jobs would run and checks the execution plan. To reproduce the outputs from scratch, run the workflow in a clean checkout.
 
 ## Building the paper
 
@@ -320,7 +314,7 @@ cd paper
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The compiled manuscript is `paper/main.pdf` (relative to the repository root). The analysis workflow generates the scientific outputs; manuscript assembly is a separate LaTeX step. Check that all four figures (five image files) are loaded and that the paper meets the course page limit.
+The build writes `paper/main.pdf`. Check that the PDF includes all four figures, which use five image files, and meets the course page limit.
 
 ## Repository structure
 
@@ -349,7 +343,7 @@ gravitational-wave-analysis/
 
 ## Team contributions
 
-Author order and contribution summaries below follow the manuscript.
+The table lists project roles and contributions. See the manuscript for the formal author contribution statement.
 
 | Member / role | Contribution |
 | --- | --- |
