@@ -362,17 +362,15 @@ Author order and contribution summaries below follow the manuscript.
 
 ### CE2 — Spectral Noise Analysis and Signal Filtering
 
-I developed the signal-processing components for investigating detector noise and filtering the H1 and L1 gravitational-wave recordings.
-
-My main contributions included:
+Yusuf Shekerov developed the signal-processing components for investigating detector noise and filtering the H1 and L1 gravitational-wave recordings.
 
 - **Noise analysis:** Used Welch's method to estimate the power spectral density (PSD), calculated amplitude spectral density (ASD), and investigated prominent noise peaks in both detectors.
-- **Butterworth filtering:** Implemented fourth-order Butterworth band-pass filtering using second-order sections and forward-backward filtering (`sosfiltfilt`).
+- **Butterworth filtering:** Implemented a Butterworth band-pass filter with design parameter `N=4` (eighth order before forward-backward application), using second-order sections and `sosfiltfilt`.
 - **Filter comparison:** Compared the 20–300 Hz and 35–250 Hz frequency bands and evaluated their effects on the detector signals.
-- **Signal-processing validation:** Created synthetic multi-frequency and chirp experiments to test the filtering behavior and wrote Python tests for the signal-processing functions.
+- **Signal-processing validation:** Used synthetic multi-frequency signals to check filtering behavior and wrote Python tests for the signal-processing functions.
 - **Whitening experiment:** Conducted an additional whitening trial to investigate the detector signals in the frequency domain. The whitened data were used for visualization and are not calibrated strain measurements.
 
-I also generated before-and-after filtering plots, ASD comparisons, frequency-response plots and CSV summaries of the noise analysis and filtering results.
+He also generated before-and-after filtering plots, ASD comparisons, frequency-response plots and CSV summaries of the noise analysis and filtering results.
 
 ## AI use disclosure
 
