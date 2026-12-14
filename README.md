@@ -367,6 +367,10 @@ The table lists project roles and contributions. See the manuscript for the form
 ## AI use disclosure
 
 Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
+### Statistical Analysis (CE-3)
+- **Tools used:** Gemini
+- **Purpose:** Used to help structure and debug the Python statistical analysis code (`src/statistics.py`), write `pytest` unit tests (`tests/test_statistics.py`).
+- **Verification:** All statistical hypotheses, parameter settings ($\Delta \tau = -6.9\text{ ms}$, $0.12\text{ s}$ window, $35\text{--}350\text{ Hz}$ band), numerical outputs, and physical interpretations were independently checked and validated by the author.
 
 ## References
 
