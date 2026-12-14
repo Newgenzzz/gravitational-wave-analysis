@@ -362,6 +362,11 @@ Gemini was used for brainstorming and for generating new ideas for the project. 
 - **Purpose:** Used as a supplementary tool for understanding, implementing, and debugging the Butterworth band-pass filtering process (second-order sections and forward-backward filtering), as well as understanding parts of the code and testing workflow.
 - **Verification:** All scripts were executed locally, and all generated plots, numerical outputs, and results were independently checked and reviewed by the author.
 
+### Ilkin Talibov (GE)
+- **Tools used:** Claude (Anthropic)
+- **Purpose:** Used as a supporting tool for the data-loading and detector-comparison modules (`src/load_data.py`, `src/compare_detectors.py`) to clarify gravitational-wave data concepts (strain, sampling rate, GPS time, GWOSC HDF5 structure, and MD5 checksums), draft and debug the data loader, `pytest` unit tests, and raw-strain plotting function, resolve Conda/Git/path issues, and refine English text for presentation slides and speech.
+- **Verification:** All code and tests were reviewed and executed locally by the author, with explanatory comments added and all generated plots and numerical outputs independently checked.
+
 ## References
 
 1. Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
