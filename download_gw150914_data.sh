@@ -12,50 +12,43 @@ mkdir -p "$RAW_DIR"
 H1_FILE="H-H1_LOSC_4_V2-1126259446-32.hdf5"
 L1_FILE="L-L1_LOSC_4_V2-1126259446-32.hdf5"
 
-H1_URL="https://gwosc.org/GW150914data/$H1_FILE"
-L1_URL="https://gwosc.org/GW150914data/$L1_FILE"
+GWOSC_URL="https://gwosc.org/GW150914data"
+MIRROR_URL="https://zenodo.org/api/records/16284550/files"
+H1_MD5="50441a42c13fc1f14e5c4ea5527f1515"
+L1_MD5="361ae6a040a9fef7897b1e0124d5b0a1"
 
-if [[ ! -s "$RAW_DIR/$H1_FILE" ]]; then
-    echo "Downloading Hanford H1 file from GWOSC..."
+verify_checksum() {
+    printf '%s  %s\n' "$1" "$2" | md5sum --check -
+}
 
-    curl -fL --retry 3 --retry-delay 2 \
-        -o "$RAW_DIR/$H1_FILE.part" "$H1_URL"
+download_and_verify() {
+    local url="$1" destination="$2" checksum="$3"
+    curl -fsSL --connect-timeout 8 --max-time 20 \
+        -o "$destination" "$url" &&
+        verify_checksum "$checksum" "$destination"
+}
 
-    printf '%s\n' \
-        "50441a42c13fc1f14e5c4ea5527f1515  $RAW_DIR/$H1_FILE.part" \
-        | md5sum --check -
+ensure_recording() {
+    local filename="$1" mirror_name="$2" checksum="$3"
+    local destination="$RAW_DIR/$filename"
 
-    mv "$RAW_DIR/$H1_FILE.part" "$RAW_DIR/$H1_FILE"
-else
-    echo "H1 file already exists; checking its checksum."
-fi
+    if [[ -s "$destination" ]]; then
+        verify_checksum "$checksum" "$destination"
+        return
+    fi
 
-if [[ ! -s "$RAW_DIR/$L1_FILE" ]]; then
-    echo "Downloading Livingston L1 file from GWOSC..."
+    echo "Downloading $filename from GWOSC..."
+    if ! download_and_verify "$GWOSC_URL/$filename" "$destination.part" "$checksum"; then
+        echo "Trying the checksum-matched Zenodo mirror for $filename..."
+        download_and_verify "$MIRROR_URL/$mirror_name/content" "$destination.part" "$checksum"
+    fi
 
-    curl -fL --retry 3 --retry-delay 2 \
-        -o "$RAW_DIR/$L1_FILE.part" "$L1_URL"
+    mv "$destination.part" "$destination"
+}
 
-    printf '%s\n' \
-        "361ae6a040a9fef7897b1e0124d5b0a1  $RAW_DIR/$L1_FILE.part" \
-        | md5sum --check -
+ensure_recording "$H1_FILE" "GW150914_H1_32s.hdf5" "$H1_MD5"
+ensure_recording "$L1_FILE" "GW150914_L1_32s.hdf5" "$L1_MD5"
 
-    mv "$RAW_DIR/$L1_FILE.part" "$RAW_DIR/$L1_FILE"
-else
-    echo "L1 file already exists; checking its checksum."
-fi
-
-echo
-echo "Checking official GWOSC MD5 checksums..."
-
-cd "$RAW_DIR"
-
-printf '%s\n' \
-    '50441a42c13fc1f14e5c4ea5527f1515  H-H1_LOSC_4_V2-1126259446-32.hdf5' \
-    '361ae6a040a9fef7897b1e0124d5b0a1  L-L1_LOSC_4_V2-1126259446-32.hdf5' \
-    | md5sum --check -
-
-echo
 echo "Both files passed the published checksum check."
 echo "Location: $RAW_DIR"
 echo "Do not edit or overwrite these raw files during analysis."

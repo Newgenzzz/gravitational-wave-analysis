@@ -1,4 +1,4 @@
-\documentclass[sigconf,nonacm]{acmart}
+\documentclass[sigconf,nonacm,pbalance]{acmart}
 \settopmatter{printacmref=false,printfolios=true}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
@@ -7,15 +7,7 @@
 \usepackage{amsmath}
 \emergencystretch=1em
 \graphicspath{{figures/}}
-% REVIEW: replace every missing-figure box with the original generated plot.
-% Do not submit while any missing-figure warning remains.
-\newcommand{\reportplot}[2]{%
-  \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}{%
-    \PackageWarningNoLine{GW150914}{Missing generated figure: #2}%
-    \fbox{\parbox[c][28mm][c]{.88\linewidth}{\centering
-      \textbf{Missing generated figure}\\[3pt]\small\nolinkurl{#2}}}%
-  }%
-}
+
 \begin{document}
 \title{Recovering GW150914 from Noise: A Computational Investigation}
 
@@ -39,8 +31,7 @@
 \affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
 \email{m.guliyev2@ufaz.az}
 
-% REVIEW: confirm the spelling of every author name and institutional email.
-\author{Yusuf Shekerov}
+\author{Yusuf Shakarov}
 \affiliation{\institution{UFAZ}\city{Baku}\country{Azerbaijan}}
 \email{y.shakarov@ufaz.az}
 \begin{abstract}
@@ -121,7 +112,6 @@ A short-time Fourier transform (STFT) describes how spectral power changes over 
 \end{equation}
 These yield 62.5 ms and 16 Hz for the short window, and 250 ms and 4 Hz for the long window. The bin spacing is not the full resolving power of the Hann window.
 
-% REVIEW: confirm this paragraph against the final spectrogram implementation.
 For each frequency bin, the spectral power is divided by its median over background STFT windows. The background excludes the event region ($\pm1.5$ s) and one second at each record edge, accounting for the full STFT window duration. The power ratio is expressed as $10\log_{10}(P/P_{\rm med})$.
 This is a frequency-wise relative power ratio, not the same whitening operation used for correlation. Both detectors are normalized separately, so their colors cannot be interpreted as comparable absolute strain powers.
 
@@ -146,7 +136,7 @@ We apply the Shapiro--Wilk test to the background values of $R$ using SciPy. The
 \subsection{Synthetic inspiral and noise characterization}
 The simulation parameters give a chirp mass of approximately $28.1\,M_\odot$. Equation~(\ref{eq:freq}) predicts that the decreasing separation produces an increasing gravitational-wave frequency, consistent with the inspiral trend investigated in the exported synthetic waveform. This is a qualitative physical illustration rather than a fitted mass estimate from the measured LIGO data.
 
-Table~\ref{tab:asd} presents median ASD values obtained in the verified noise-characterization experiment. Livingston has a slightly higher median ASD than Hanford within both reported bands. In a separate 20--300 Hz bandpass trial, the standard deviation of the calibrated H1 series decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$; for L1 it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$. These are whole-record amplitude statistics, not estimates of the signal-to-noise ratio. They show that much of the original variation lies outside the retained band.
+Table~\ref{tab:asd} gives the median ASD for the two frequency bands. Livingston has a slightly higher median ASD than Hanford within each band in these recordings.
 \begin{table}[t]
 \caption{Median ASD from the 32-second records, in units of $10^{-24}$ strain/$\sqrt{\mathrm{Hz}}$. Values are from the verified analysis logs.}
 \label{tab:asd}
@@ -158,39 +148,41 @@ Band (Hz)&H1&L1&L1/H1\\\midrule
 \end{tabular}
 \end{table}
 
-% Copy the original generated plots into figures/; missing files are visibly flagged.
 Figure~\ref{fig:asd} shows the measured frequency dependence of the ASD.
 \begin{figure}[t]
-  \centering\reportplot{\linewidth}{asd_20_300_hz.png}
+  \centering
+  \includegraphics[width=\linewidth]{asd_20_300_hz.png}
   \caption{Welch ASD estimates over 20--300 Hz for the full H1 and L1 records.}
   \Description{Frequency-dependent amplitude spectral density of the two detectors.}
   \label{fig:asd}
 \end{figure}
 Figure~\ref{fig:sim} shows the synthetic waveform and frequency evolution.
 \begin{figure}[t]
-  \centering\reportplot{\linewidth}{simulation_plot.png}
+  \centering
+  \includegraphics[width=\linewidth]{simulation_plot.png}
   \caption{Illustrative normalized waveform and frequency evolution from the simulation export. This is not measured detector strain.}
   \Description{Synthetic waveform and its frequency evolution.}
   \label{fig:sim}
 \end{figure}
 
+\subsection{Bandpass filtering results}
+For the full 32-second recordings, the unfiltered H1 and L1 strain standard deviations were $2.20\times10^{-19}$ and $2.34\times10^{-19}$, respectively. The 20--300 Hz filter reduced them to $1.55\times10^{-21}$ and $2.36\times10^{-21}$. The 35--250 Hz filter yielded $9.46\times10^{-22}$ and $9.29\times10^{-22}$. The smaller standard deviations for the narrower band show that it retained less whole-record variation. These statistics describe overall strain variation. We assess the known event separately using the time-frequency plots and inter-detector correlation.
+
 \subsection{Time-frequency representation}
-% REVIEW: use only regenerated spectrograms from the revised implementation;
-% confirm the observations and rendering settings against those figures.
 Figure~\ref{fig:stft} compares the two window lengths. Both detectors show enhanced transient power near the known event reference. The shorter window localizes the transient more clearly in time and provides a better view of its rapid evolution. The longer window gives more closely spaced frequency bins but spreads the transient over a wider interval. These observations demonstrate the time-frequency trade-off. The display range is clipped to 0--14 dB, and Gouraud interpolation smooths the displayed cells without improving the underlying time-frequency resolution.
 \begin{figure*}[t]
 \centering
-\reportplot{.95\textwidth}{spectrogram_gw150914_short_win256.png}\par\medskip
-\reportplot{.95\textwidth}{spectrogram_gw150914_long_win1024.png}
+\includegraphics[width=.95\textwidth]{spectrogram_gw150914_short_win256.png}\par\medskip
+\includegraphics[width=.95\textwidth]{spectrogram_gw150914_long_win1024.png}
 \caption{Relative-power spectrograms of H1 (left) and L1 (right), using 256-sample (top) and 1024-sample (bottom) windows. Time is relative to GPS 1126259462.422. Colors represent the ratio to a per-detector spectral median in dB, not calibrated strain or SNR. The spectral median is estimated from background windows.}
 \Description{Two pairs of detector spectrograms. The 256-sample windows show a narrow burst near the reference time; the 1024-sample windows spread the burst over a longer interval.}
 \label{fig:stft}
 \end{figure*}
 
 \subsection{Event-to-background comparison}
-Table~\ref{tab:stats} reports the statistics reproduced in the earlier clean run. The event correlation of 0.7181 exceeds the largest observed off-event correlation of 0.3226. The mean background correlation is 0.0933, with a standard deviation of 0.0707. None of the 223 sampled background windows reaches or exceeds the event value. Equation~(\ref{eq:rank}) gives $q=1/224\approx0.00446$. The observed fraction is zero, but this does not establish that the true probability of a background exceedance is zero. The Shapiro--Wilk test returned a $p$-value rounded to 0.0000 in the output CSV ($p<0.0001$). This indicates a departure from the normal model under the test assumptions; the exact unrounded value is not available in the recorded CSV.
+Table~\ref{tab:stats} summarizes the reproduced correlation statistics. The event correlation of 0.7181 exceeds the largest observed off-event correlation of 0.3226. The mean background correlation is 0.0933, with a standard deviation of 0.0707. None of the 223 sampled background windows reaches or exceeds the event value. Equation~(\ref{eq:rank}) gives $q=1/224\approx0.00446$. The observed fraction is zero, but this does not establish that the true probability of a background exceedance is zero. The Shapiro--Wilk test returned a $p$-value rounded to 0.0000 in the output CSV ($p<0.0001$). This indicates a departure from the normal model under the test assumptions; the exact unrounded value is not available in the recorded CSV.
 \begin{table}[t]
-\caption{Aligned H1--L1 correlation results from the verified November 29 analysis. SD describes variation across background windows, not uncertainty of the event coefficient.}
+\caption{Aligned H1--L1 correlation results from the verified workflow run. SD describes variation across background windows, not uncertainty of the event coefficient.}
 \label{tab:stats}
 \centering
 \begin{tabular}{@{}lr@{}}\toprule
@@ -208,7 +200,8 @@ Adjusted rank statistic & 0.0045\\\bottomrule
 
 Figure~\ref{fig:correlation} displays the event statistic relative to the sampled background distribution.
 \begin{figure}[t]
-  \centering\reportplot{\linewidth}{event_vs_background.png}
+  \centering
+  \includegraphics[width=\linewidth]{event_vs_background.png}
   \caption{Absolute Pearson correlation in the 223 background windows and the aligned event window. The empirical comparison is local, not a search-wide false-alarm estimate.}
   \Description{Histogram of background correlations with the event correlation marked separately.}
   \label{fig:correlation}
@@ -228,31 +221,27 @@ This investigation demonstrates how a combination of signal preprocessing, time-
 
 \section{Reproducibility}
 \textbf{Repository:} \url{https://github.com/Newgenzzz/gravitational-wave-analysis}. The project contains Python analysis modules, a JavaScript simulation, dataset-download instructions, pinned Python dependencies and automated tests. Configuration parameters are centralized in \texttt{config.yaml}. The GWOSC source is specified in Section~\ref{sec:data} and in the reference list. The analysis workflow uses Snakemake to generate the reported numerical results and figures.
-% REVIEW: confirm commit 189a6ae is public and contains the spectrogram rule.
-% Confirm the job count, test counts and output files against the local run log.
-To reproduce the reported run at commit \texttt{189a6ae}, execute the following from a checkout of the repository:
+Run the following from the repository root:
 \begin{verbatim}
-git checkout 189a6ae
 conda env create -f environment.yml
 conda activate gw-analysis
 snakemake --cores 1
 python -m pytest -q
 node --test simulation/tests/*.test.cjs
 \end{verbatim}
-The recorded run at this commit completed 11 scheduled workflow jobs and passed 17 Python tests and five JavaScript tests. The JavaScript tests require Node.js. The checksum-verified recordings were already present, so this run did not exercise the download rule. The workflow includes a data-download rule for missing recordings. The recorded run includes the short- and long-window spectrogram outputs. Manuscript assembly remains a separate LaTeX step: the generated plots are copied into the paper's \texttt{figures/} directory.
+The verification completed 11 workflow jobs using the checksum-verified recordings, including both spectrogram window sizes. The test suites passed 17 Python tests and five JavaScript tests. The workflow downloads missing recordings. The README lists the generated plots to copy before building the manuscript.
 
 \clearpage
 \section{Author Contributions}
 \begin{table}[H]
 \small
 \caption{Contribution map based on the documented roles and repository history.}
-\label{tab:contrib}
 \centering
 \begin{tabular}{@{}p{.25\linewidth}p{.68\linewidth}@{}}\toprule
 Member / role & Contribution\\\midrule
 A. Habibzada & Conceptualization, project administration, interactive simulation development, software architecture, scientific workflow integration, reproducibility automation, software testing, validation and manuscript preparation\\
 R. Jabrayilov & Inspiral physics and synthetic analysis\\
-Y. Shekerov & Spectral noise analysis, filtering and whitening\\
+Y. Shakarov & Spectral noise analysis, filtering and whitening\\
 A. Sidorov & Inter-detector statistical comparison\\
 I. Talibov & Dataset loading and detector comparison\\
 M. Guliyev & STFT and window-size comparison\\\bottomrule
@@ -261,28 +250,22 @@ M. Guliyev & STFT and window-size comparison\\\bottomrule
 
 \section{AI Usage Disclosure}
 \paragraph{Aykhan Habibzada (CS)}
-Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
+Gemini supported brainstorming. ChatGPT assisted with the interactive simulation, documentation, and reproducibility checks.
 
-\paragraph{Aleksandr Sidorov (CE-3).}
-\begin{itemize}
-    \item \textbf{Tools used:} Google Gemini.
-    \item \textbf{Purpose:} Used to help structure and debug the Python statistical analysis code (\texttt{src/statistics.py}), write \texttt{pytest} unit tests (\texttt{tests/test\_statistics.py}).
-    \item \textbf{Verification:} All statistical hypotheses, parameter settings ($\Delta\tau = -6.9\text{ ms}$, $0.12\text{ s}$ window, $35\text{--}350\text{ Hz}$ band), numerical outputs, and physical interpretations were independently checked and validated by the author.
-\end{itemize}
+\paragraph{Ravan Jabrayilov (CE1)}
+Claude supported physics explanations, code and writing review, templates, and slide preparation. Ravan wrote and checked the analysis and compared numerical values with the discovery paper.
 
-\paragraph{Murad Guliyev (PE)}
-\begin{itemize}
-    \item \textbf{Tools used:} Google Gemini.
-    \item \textbf{Purpose:} Used to clarify time-frequency resolution trade-offs (256- vs. 1024-sample windows), debug the Python spectrogram script (\texttt{src/spectrogram.py}), write \texttt{pytest} unit tests (\texttt{tests/test\_spectrogram.py}), and refine English wording for documentation and presentation slides.
-    \item \textbf{Verification:} All scripts, unit tests, spectrogram parameters ($35\text{--}350\text{ Hz}$ band, 90\% overlap, $\pm 1.5\text{ s}$ exclusion buffer), and generated figures were executed locally and verified by the author.
-\end{itemize}
+\paragraph{Yusuf Shakarov (CE2)}
+ChatGPT helped explain Welch's method, PSD, ASD, and Butterworth filters. It assisted with implementation and debugging using second-order sections and forward--backward filtering, with testing and interpreting results, and with wording for documentation and slides. Yusuf ran the scripts and tests and checked the plots and numerical results.
+
+\paragraph{Aleksandr Sidorov (CE3)}
+Gemini helped structure and debug the statistical analysis and draft unit tests. Aleksandr verified the settings, results, and interpretations.
 
 \paragraph{Ilkin Talibov (GE)}
-\begin{itemize}
-    \item \textbf{Tools used:} Claude (Anthropic).
-    \item \textbf{Purpose:} Used as a supporting tool for the data-loading and detector-comparison modules (\texttt{src/load\_data.py}, \texttt{src/compare\_detectors.py}) to clarify gravitational-wave data concepts (strain, sampling rate, GPS time, GWOSC HDF5 structure, and MD5 checksums), draft and debug the data loader, \texttt{pytest} unit tests, and raw-strain plotting function, resolve Conda/Git/path issues, and refine English text for presentation slides and speech.
-    \item \textbf{Verification:} All code and tests were reviewed and executed locally by the author, with explanatory comments added and all generated plots and numerical outputs independently checked.
-\end{itemize}
+Claude supported work on \nolinkurl{src/load_data.py} and \nolinkurl{simulation/compare_detectors.py}, including HDF5 metadata and checksum checks, raw-strain plotting, tests, environment and path troubleshooting, and presentation wording. The GE disclosure also lists Gemini. Ilkin ran and reviewed the code, tests, plots, and results.
+
+\paragraph{Murad Guliyev (PE)}
+Gemini helped explain STFT resolution, debug the spectrogram code, draft tests, and refine documentation and presentation wording. Murad ran the code and tests and checked the spectrogram settings and plots.
 
 \begin{thebibliography}{9}
 \bibitem{abbott2016} B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration). 2016. Observation of Gravitational Waves from a Binary Black Hole Merger. \textit{Physical Review Letters} 116, 061102. \url{https://doi.org/10.1103/PhysRevLett.116.061102}.

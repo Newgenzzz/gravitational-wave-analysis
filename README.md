@@ -2,9 +2,11 @@
 
 **Recovering GW150914 from Noise: A Computational Investigation**
 
-**Authors:** Aykhan Habibzada, Ravan Jabrayilov, Aleksandr Sidorov, Ilkin Talibov, Murad Guliyev, Yusuf Shekerov
+**Authors:** Aykhan Habibzada, Ravan Jabrayilov, Aleksandr Sidorov, Ilkin Talibov, Murad Guliyev, Yusuf Shakarov
 
 Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ), Baku, Azerbaijan
+
+[Read the manuscript (PDF)](paper/main.pdf)
 
 This project examines how standard signal-processing methods recover evidence of GW150914 from public LIGO strain recordings. A Snakemake workflow characterizes detector noise, generates spectrograms, and compares the correlation at the known event time with correlations in nearby background windows. An interactive binary black hole simulation illustrates the inspiral that produces the characteristic chirp.
 
@@ -53,7 +55,7 @@ The raw recordings are stored locally in `data/raw/`:
 - `H-H1_LOSC_4_V2-1126259446-32.hdf5`
 - `L-L1_LOSC_4_V2-1126259446-32.hdf5`
 
-The workflow downloads missing recordings and verifies their MD5 checksums. The data loader checks for finite strain values and confirms the expected sampling frequency. The inspection logs show that the main data-quality mask is set throughout both recordings. The L1 injection mask leaves the presence and impact of continuous-wave hardware injections unresolved.
+The workflow downloads missing recordings from GWOSC, falls back to the checksum-matched Zenodo mirror when needed, and verifies both files against the published MD5 checksums. The data loader checks for finite strain values and confirms the expected sampling frequency. The inspection logs show that the main data-quality mask is set throughout both recordings. The L1 injection mask leaves the presence and impact of continuous-wave hardware injections unresolved.
 
 The raw-strain comparison shows that low-frequency noise dominates both recordings, motivating the filtering and whitening steps. The separate file `data/synthetic_inspiral.csv` contains a synthetic waveform from the interactive simulation for illustrating inspiral physics.
 
@@ -72,7 +74,7 @@ Prerequisites:
 Clone the repository and create the environment:
 
 ```bash
-git clone [https://github.com/Newgenzzz/gravitational-wave-analysis.git](https://github.com/Newgenzzz/gravitational-wave-analysis.git)
+git clone https://github.com/Newgenzzz/gravitational-wave-analysis.git
 cd gravitational-wave-analysis
 conda env create -f environment.yml
 conda activate gw-analysis
@@ -95,13 +97,6 @@ From the repository root, with the environment active:
 snakemake --cores 1
 ```
 
-For the exact run reported in the manuscript, check out commit `189a6ae` first:
-
-```bash
-git switch --detach 189a6ae
-snakemake --cores 1
-```
-
 The workflow covers data acquisition, synthetic inspiral analysis, detector comparison, noise characterization, filter experiments, whitening, inter-detector correlation, and spectrogram generation.
 
 To inspect the execution plan without running the analysis:
@@ -112,21 +107,21 @@ snakemake --cores 1 -n
 
 Shared settings such as the event time, correlation lag, and background exclusions are defined in [config.yaml](config.yaml). The filter comparison and correlation analysis use the passbands described under [Scientific methods](#scientific-methods).
 
-Generated results are stored under `results/`. The main outputs used in the paper are:
+Generated results are stored under `results/`. The linked figures are included in the repository and open directly on GitHub.
 
-| Output | Description |
+| Figure or table | Generated file |
 | --- | --- |
-| `results/figures/simulation_plot.png` | Synthetic waveform and frequency evolution |
-| `results/noise_analysis/asd_20_300_hz.png` | Detector amplitude spectral density |
-| `results/noise_analysis/noise_band_summary.csv` | Median ASD comparisons |
-| `results/figures/spectrogram_gw150914_short_win256.png` | Short-window spectrograms |
-| `results/figures/spectrogram_gw150914_long_win1024.png` | Long-window spectrograms |
-| `results/figures/event_vs_background.png` | Event correlation compared with background windows |
-| `results/tables/statistics_summary.csv` | Numerical correlation results |
+| [Raw H1 and L1 strain](paper/figures/raw_strain_h1_l1.png) | `results/detector_comparison/raw_strain_h1_l1.png` |
+| [Synthetic waveform and frequency evolution](paper/figures/simulation_plot.png) | `results/figures/simulation_plot.png` |
+| [Detector amplitude spectral density](paper/figures/asd_20_300_hz.png) | `results/noise_analysis/asd_20_300_hz.png` |
+| Median ASD comparisons | `results/noise_analysis/noise_band_summary.csv` |
+| Whole-record strain standard deviations by filter band | `results/filter_band_comparison/filter_band_summary.csv` |
+| [Short-window spectrograms](paper/figures/spectrogram_gw150914_short_win256.png) | `results/figures/spectrogram_gw150914_short_win256.png` |
+| [Long-window spectrograms](paper/figures/spectrogram_gw150914_long_win1024.png) | `results/figures/spectrogram_gw150914_long_win1024.png` |
+| [Event correlation and background distribution](paper/figures/event_vs_background.png) | `results/figures/event_vs_background.png` |
+| Numerical correlation results | `results/tables/statistics_summary.csv` |
 
-Run Snakemake to generate these files locally. If you checked out the manuscript commit, use the output paths in that commit’s README when building the paper.
-
-The reported manuscript run used commit `189a6ae` and completed 11 scheduled Snakemake jobs. The checksum-verified recordings were already present, so that run did not exercise the download rule. Both spectrogram window sizes were generated.
+The same workflow generates additional raw-strain, filter design, passband comparison, and whitening plots under `results/ligo_data_inspection/`, `results/filter_design/`, `results/filtering_trial/`, `results/filter_band_comparison/`, and `results/whitening_trial/`. These directories are created locally when the workflow runs.
 
 ## Interactive simulation
 
@@ -155,6 +150,8 @@ See the [simulation documentation](simulation/README.md) for the model and contr
 ## Scientific methods
 
 ### Physical model
+
+See [Ravan’s inspiral physics draft](paper/notes/inspiral_physics.md) for the derivation context and comparison with the discovery paper.
 
 For a circular binary with masses $m_1$ and $m_2$, total mass $M=m_1+m_2$ and orbital separation $r$, the leading-order gravitational-wave frequency is
 
@@ -228,20 +225,28 @@ Median ASD values from the 32-second recordings, in units of $10^{-24}$ strain p
 | 20–300 Hz | 8.524 | 8.998 | 1.056 |
 | 35–250 Hz | 8.406 | 9.161 | 1.090 |
 
-Livingston has a slightly higher median ASD within both bands in this particular recording. In the separate 20–300 Hz filtering trial, the whole-record strain standard deviations changed as follows:
+Livingston has a slightly higher median ASD within both bands in this recording.
 
-| Detector | Before filtering | After filtering |
-| --- | ---: | ---: |
-| H1 | $2.20\times10^{-19}$ | $1.55\times10^{-21}$ |
-| L1 | $2.34\times10^{-19}$ | $2.36\times10^{-21}$ |
+### Bandpass filtering
 
-The decrease indicates that much of the original variation lies outside the retained frequency band. It does not by itself measure an improvement in signal-to-noise ratio.
+Whole-record strain standard deviations for the two test bands are listed below.
+
+| Detector | Unfiltered | 20–300 Hz | 35–250 Hz |
+| --- | ---: | ---: | ---: |
+| H1 | $2.20\times10^{-19}$ | $1.55\times10^{-21}$ | $9.46\times10^{-22}$ |
+| L1 | $2.34\times10^{-19}$ | $2.36\times10^{-21}$ | $9.29\times10^{-22}$ |
+
+The narrower band retains less whole-record variation for both detectors. The comparison measures total strain variation across each recording. The following sections examine the event itself.
 
 ### Time-frequency structure
 
 The spectrogram comparison shows enhanced transient power near the known event time in both detectors. The short window provides better temporal localization, while the long window provides more closely spaced frequency bins at the cost of spreading the transient over a longer interval. This illustrates the time-frequency trade-off.
 
-The workflow writes both plots to `results/figures/`. Each color scale represents power relative to that detector’s median background power at the same frequency.
+Each color scale represents power relative to that detector’s median background power at the same frequency.
+
+![Short-window relative-power spectrograms for Hanford and Livingston around GW150914](paper/figures/spectrogram_gw150914_short_win256.png)
+
+[View the long-window spectrograms](paper/figures/spectrogram_gw150914_long_win1024.png).
 
 ### Event versus background
 
@@ -264,7 +269,9 @@ The event correlation is larger than every sampled background correlation. The o
 
 The Shapiro–Wilk p-value is reported as 0.0000 after rounding in the generated CSV (less than 0.0001). The exact unrounded value is not available in that output. Under the test assumptions, this is evidence against a normal model for the background correlation distribution.
 
-The corresponding histogram is generated at `results/figures/event_vs_background.png`. Its source values are recorded in `results/tables/statistics_summary.csv`.
+![The event correlation lies above every sampled background correlation](paper/figures/event_vs_background.png)
+
+The values are recorded in `results/tables/statistics_summary.csv`.
 
 ## Limitations
 
@@ -278,9 +285,10 @@ Future extensions could use longer off-event data, time-shifted detector pairs a
 
 ## Running tests
 
-With the Conda environment active, run from the repository root:
+With the Conda environment active, run from the repository root. The Python suite reads the two HDF5 recordings, so run the download script first on a fresh checkout.
 
 ```bash
+bash download_gw150914_data.sh
 python -m pytest -q
 node --test simulation/tests/*.test.cjs
 ```
@@ -295,6 +303,7 @@ The manuscript uses the course's ACM two-column LaTeX template. Run the analysis
 
 ```bash
 mkdir -p paper/figures
+cp results/detector_comparison/raw_strain_h1_l1.png paper/figures/
 cp results/noise_analysis/asd_20_300_hz.png paper/figures/
 cp results/figures/simulation_plot.png paper/figures/
 cp results/figures/spectrogram_gw150914_short_win256.png paper/figures/
@@ -304,7 +313,7 @@ cd paper
 latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The build writes `paper/main.pdf`. Check that the PDF includes all four figures, which use five image files, and meets the course page limit.
+The build writes `paper/main.pdf`. The manuscript uses five image files across four figures. The raw-strain overview is linked from this README.
 
 ## Repository structure
 
@@ -342,30 +351,22 @@ The table lists project roles and contributions. See the manuscript for the form
 | A. Sidorov (CE3) | Inter-detector statistical comparison |
 | I. Talibov (GE) | Dataset loading and detector comparison |
 | M. Guliyev (PE) | STFT and window-size comparison |
-| Y. Shekerov (CE2) | Spectral noise characterization, Butterworth filter design and passband comparison, whitening experiments, and validation with synthetic signals and Python tests |
+| Y. Shakarov (CE2) | Spectral noise characterization, Butterworth filter design and passband comparison, whitening experiments, and validation with synthetic signals and Python tests |
+
+### CE2 data and technical references
+
+The CE2 analysis used the GWOSC H1 and L1 recordings [4], obtained from a Zenodo mirror [10] with matching MD5 checksums. The repository download script tries GWOSC first and uses the mirror as a fallback. Technical references include the GWOSC signal-processing tutorial [3] and the SciPy documentation for Welch’s method [7], Butterworth filters [8], and forward–backward filtering [9].
 
 ## AI use disclosure
 
-Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
-### Aleksandr Sidorov (CE-3)
-- **Tools used:** Google Gemini
-- **Purpose:** Used to help structure and debug the Python statistical analysis code (`src/statistics.py`), write `pytest` unit tests (`tests/test_statistics.py`).
-- **Verification:** All statistical hypotheses, parameter settings ($\Delta \tau = -6.9\text{ ms}$, $0.12\text{ s}$ window, $35\text{--}350\text{ Hz}$ band), numerical outputs, and physical interpretations were independently checked and validated by the author.
-
-### Murad Guliyev (PE)
-- **Tools used:** Google Gemini
-- **Purpose:** Used to clarify time-frequency resolution trade-offs (256- vs. 1024-sample windows), debug the Python spectrogram script (`src/spectrogram.py`), write `pytest` unit tests (`tests/test_spectrogram.py`), and refine English wording for documentation and presentation slides.
-- **Verification:** All scripts, unit tests, spectrogram parameters ($35\text{--}350\text{ Hz}$ band, 90% overlap, $\pm 1.5\text{ s}$ exclusion buffer), and generated figures were executed locally and verified by the author.
-
-### Yusuf Shekerov (CE2)
-- **Tools used:** ChatGPT (OpenAI)
-- **Purpose:** Used as a supplementary tool for understanding, implementing, and debugging the Butterworth band-pass filtering process (second-order sections and forward-backward filtering), as well as understanding parts of the code and testing workflow.
-- **Verification:** All scripts were executed locally, and all generated plots, numerical outputs, and results were independently checked and reviewed by the author.
-
-### Ilkin Talibov (GE)
-- **Tools used:** Claude (Anthropic)
-- **Purpose:** Used as a supporting tool for the data-loading and detector-comparison modules (`src/load_data.py`, `src/compare_detectors.py`) to clarify gravitational-wave data concepts (strain, sampling rate, GPS time, GWOSC HDF5 structure, and MD5 checksums), draft and debug the data loader, `pytest` unit tests, and raw-strain plotting function, resolve Conda/Git/path issues, and refine English text for presentation slides and speech.
-- **Verification:** All code and tests were reviewed and executed locally by the author, with explanatory comments added and all generated plots and numerical outputs independently checked.
+| Contributor | Disclosed assistance |
+| --- | --- |
+| Aykhan Habibzada (CS) | Gemini supported project brainstorming. ChatGPT assisted with the interactive simulation, documentation, and reproducibility checks. |
+| Ravan Jabrayilov (CE1) | Claude supported physics explanations, code and writing review, templates, and slide preparation. |
+| Yusuf Shakarov (CE2) | ChatGPT supported understanding Welch’s method, PSD, ASD, and Butterworth filters, implementing and debugging second-order-section filtering, testing, interpreting plots and results, and refining documentation and slides. Yusuf ran the scripts and tests and checked the plots and values. [CE2 disclosure](ce2_ai_disclosure.md) |
+| Aleksandr Sidorov (CE3) | Gemini helped structure and debug `src/statistics.py` and draft unit tests. Aleksandr checked the hypotheses, the −6.9 ms lag, the 0.12 s window, the 35–350 Hz passband, and the results and interpretations. |
+| Ilkin Talibov (GE) | Claude supported `src/load_data.py` and `simulation/compare_detectors.py`, including HDF5 and checksum checks, tests, raw-strain plotting, environment and path troubleshooting, and presentation wording. The GE disclosure also lists Gemini. Ilkin ran and checked the code, tests, plots, and results. |
+| Murad Guliyev (PE) | Gemini helped explain STFT resolution, debug the spectrogram code, draft spectrogram unit tests, and refine presentation and documentation wording. Murad checked the 256- and 1024-sample windows, the 35–350 Hz passband, 90% overlap, the ±1.5 s exclusion, and the plots. |
 
 ## References
 

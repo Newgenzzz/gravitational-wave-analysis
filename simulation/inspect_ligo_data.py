@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import welch
 
+from src.config import load_config
+
 
 DATA_FOLDER = Path("data/raw")
 RESULTS_FOLDER = Path("results/ligo_data_inspection")
@@ -13,11 +15,6 @@ RESULTS_FOLDER = Path("results/ligo_data_inspection")
 SAMPLE_RATE_EXPECTED = 4096
 SAMPLES_EXPECTED = 131072
 GPS_START_EXPECTED = 1126259446
-
-# GWOSC event page gives the GPS event time to the nearest second.
-# The official GWOSC tutorial uses 1126259462.422 s for the plotted peak.
-EVENT_GPS_ROUNDED = 1126259462
-EVENT_GPS_PEAK_APPROX = 1126259462.44
 
 FILES = {
     "H1": {
@@ -176,7 +173,7 @@ def inspect_one_file(detector, file_info):
     return strain, gps_start, sample_rate
 
 
-def make_raw_plots(data):
+def make_raw_plots(data, event_gps):
     """Save raw time-series and ASD figures without filtering the data."""
     RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
 
@@ -185,7 +182,7 @@ def make_raw_plots(data):
     number_of_samples = len(data["H1"]["strain"])
 
     time_since_start = np.arange(number_of_samples) / sample_rate
-    time_from_event = gps_start + time_since_start - EVENT_GPS_PEAK_APPROX
+    time_from_event = time_since_start - (event_gps - gps_start)
 
     # Full 32-second overview.
     fig, axes = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
@@ -199,7 +196,7 @@ def make_raw_plots(data):
     fig.savefig(RESULTS_FOLDER / "raw_strain_full_32s.png", dpi=200)
     plt.close(fig)
 
-    # Short view around the approximate merger peak.
+    # Short view around the configured event reference.
     event_mask = (time_from_event >= -0.5) & (time_from_event <= 0.5)
     fig, axes = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
     for ax, detector in zip(axes, ("H1", "L1")):
@@ -207,7 +204,7 @@ def make_raw_plots(data):
         ax.set_ylabel("Strain")
         ax.set_title(f"{detector} raw strain — around GW150914")
         ax.grid(True, alpha=0.25)
-    axes[-1].set_xlabel("Time relative to approximate event peak (s)")
+    axes[-1].set_xlabel("Time relative to GW150914 reference (s)")
     fig.tight_layout()
     fig.savefig(RESULTS_FOLDER / "raw_strain_event_window.png", dpi=200)
     plt.close(fig)
@@ -238,10 +235,10 @@ def make_raw_plots(data):
 
 
 def main():
+    event_gps = load_config()["event"]["gps_time"]
     print("GW150914 official H1/L1 pre-analysis")
     print("Expected data: LOSC_4_V2, 4096 Hz, 32 seconds, HDF5")
-    print(f"Rounded event GPS time: {EVENT_GPS_ROUNDED}")
-    print(f"Approximate peak reference used for the event plot: {EVENT_GPS_PEAK_APPROX}")
+    print(f"Event GPS reference used for the event plot: {event_gps}")
     print("No filtering is performed by this script.\n")
 
     data = {}
@@ -260,9 +257,9 @@ def main():
     if len(data["H1"]["strain"]) != len(data["L1"]["strain"]):
         raise ValueError("H1 and L1 have different sample counts; investigate before comparing them.")
 
-    make_raw_plots(data)
+    make_raw_plots(data, event_gps)
 
-    event_offset_s = EVENT_GPS_PEAK_APPROX - GPS_START_EXPECTED
+    event_offset_s = event_gps - data["H1"]["gps_start"]
     event_sample = event_offset_s * SAMPLE_RATE_EXPECTED
 
     print("\nBasic checks passed for both official files.")

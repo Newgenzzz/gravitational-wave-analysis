@@ -154,7 +154,8 @@ rule inspect_raw_data:
         h1="data/raw/H-H1_LOSC_4_V2-1126259446-32.hdf5",
         l1="data/raw/L-L1_LOSC_4_V2-1126259446-32.hdf5",
         script="simulation/inspect_ligo_data.py",
-        filtering="src/signal_filtering.py"
+        config_loader="src/config.py",
+        settings="config.yaml"
     output:
         "results/ligo_data_inspection/raw_asd_h1_l1.png",
         "results/ligo_data_inspection/raw_strain_event_window.png",
