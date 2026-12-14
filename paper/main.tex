@@ -261,6 +261,14 @@ M. Quliyev & STFT and window-size comparison\\\bottomrule
 
 \section{AI Usage Disclosure}
 Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
+\paragraph{Statistical Analysis (CE-3).}
+Gemini was used to assist with the following parts of the statistical analysis module:
+\begin{itemize}
+    \item \textbf{Code structure and debugging:} Helping organize the Python script (\texttt{src/statistics.py}) for signal time-shifting, spectral whitening integration, sliding-window correlation, and histogram plotting, as well as fixing edge-case array bounds.
+    \item \textbf{Unit testing:} Assisting in writing automated unit tests (\texttt{tests/test\_statistics.py}) using \texttt{pytest} to verify time-lag alignment and synthetic signal detection.
+    \item \textbf{Writing and presentation:} Polishing the English phrasing of the statistical methodology, results sections, and presentation slides.
+\end{itemize}
+All statistical hypotheses, parameter choices ($\Delta\tau = -6.9\text{ ms}$, $0.12\text{ s}$ window, $35\text{--}350\text{ Hz}$ band), numerical outputs, and physical interpretations were independently checked and validated by the author.
 
 \begin{thebibliography}{9}
 \bibitem{abbott2016} B. P. Abbott et al. (LIGO Scientific Collaboration and Virgo Collaboration). 2016. Observation of Gravitational Waves from a Binary Black Hole Merger. \textit{Physical Review Letters} 116, 061102. \url{https://doi.org/10.1103/PhysRevLett.116.061102}.
