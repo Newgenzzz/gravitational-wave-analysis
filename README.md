@@ -362,11 +362,16 @@ The CE2 analysis used the GWOSC H1 and L1 recordings [4], obtained from a Zenodo
 | Contributor | Disclosed assistance |
 | --- | --- |
 | Aykhan Habibzada (CS) | Gemini supported project brainstorming. ChatGPT assisted with the interactive simulation, documentation, and reproducibility checks. |
-| Ravan Jabrayilov (CE1) | Claude supported physics explanations, code and writing review, templates, and slide preparation. |
+| Ravan Jabrayilov (CE1) | Claude (Anthropic) helped explain the physics, find issues in `simulation/simulation_analysis.py` and `simulation/test_simulation_analysis.py`, review the writing, and prepare templates and two formula images for the presentation. Ravan wrote the analysis, test, plot, text, and slides, ran the scripts locally, and checked the reported values against Abbott et al. (2016). |
 | Yusuf Shakarov (CE2) | ChatGPT supported understanding Welch’s method, PSD, ASD, and Butterworth filters, implementing and debugging second-order-section filtering, testing, interpreting plots and results, and refining documentation and slides. Yusuf ran the scripts and tests and checked the plots and values. [CE2 disclosure](ce2_ai_disclosure.md) |
 | Aleksandr Sidorov (CE3) | Gemini helped structure and debug `src/statistics.py` and draft unit tests. Aleksandr checked the hypotheses, the −6.9 ms lag, the 0.12 s window, the 35–350 Hz passband, and the results and interpretations. |
 | Ilkin Talibov (GE) | Claude supported `src/load_data.py` and `simulation/compare_detectors.py`, including HDF5 and checksum checks, tests, raw-strain plotting, environment and path troubleshooting, and presentation wording. The GE disclosure also lists Gemini. Ilkin ran and checked the code, tests, plots, and results. |
 | Murad Guliyev (PE) | Gemini helped explain STFT resolution, debug the spectrogram code, draft spectrogram unit tests, and refine presentation and documentation wording. Murad checked the 256- and 1024-sample windows, the 35–350 Hz passband, 90% overlap, the ±1.5 s exclusion, and the plots. |
+
+### Ravan Jabrayilov (CE-1)
+- **Tools used:** Claude (Anthropic)
+- **Purpose:** Used for explaining the physics and my code, finding mistakes in my code (`src/simulation_analysis.py`, `tests/test_simulation_analysis.py`), checking my text and suggesting grammar corrections, and planning the slides. Claude gave me templates with blanks for code and sentences, and prepared two formula images for my part of the slides.
+- **Verification:** I wrote the code, test, plot, text and my part of the slides myself, based on Claude's templates. All scripts were executed locally, and all numerical values were checked against Abbott et al. (2016); Claude also confirmed them against the abstract.
 
 ## References
 
