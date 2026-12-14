@@ -2,7 +2,7 @@
 
 **Recovering GW150914 from Noise: A Computational Investigation**
 
-**Authors:** Aykhan Habibzada, Ravan Jabrayilov, Aleksandr Sidorov, Ilkin Talibov, Murad Quliyev, Yusuf Shekerov
+**Authors:** Aykhan Habibzada, Ravan Jabrayilov, Aleksandr Sidorov, Ilkin Talibov, Murad Guliyev, Yusuf Shekerov
 
 Computer Science for Physics and Chemistry (CSPC) · French-Azerbaijani University (UFAZ), Baku, Azerbaijan
 
@@ -72,7 +72,7 @@ Prerequisites:
 Clone the repository and create the environment:
 
 ```bash
-git clone https://github.com/Newgenzzz/gravitational-wave-analysis.git
+git clone [https://github.com/Newgenzzz/gravitational-wave-analysis.git](https://github.com/Newgenzzz/gravitational-wave-analysis.git)
 cd gravitational-wave-analysis
 conda env create -f environment.yml
 conda activate gw-analysis
@@ -158,21 +158,15 @@ See the [simulation documentation](simulation/README.md) for the model and contr
 
 For a circular binary with masses $m_1$ and $m_2$, total mass $M=m_1+m_2$ and orbital separation $r$, the leading-order gravitational-wave frequency is
 
-$$
-f_{\mathrm{GW}}=\frac{1}{\pi}\sqrt{\frac{GM}{r^3}}.
-$$
+$$f_{\mathrm{GW}}=\frac{1}{\pi}\sqrt{\frac{GM}{r^3}}.$$
 
 The circular-orbit quadrupole approximation [5] gives the separation evolution
 
-$$
-\frac{dr}{dt}=-\frac{64G^3m_1m_2M}{5c^5r^3}.
-$$
+$$\frac{dr}{dt}=-\frac{64G^3m_1m_2M}{5c^5r^3}.$$
 
 As gravitational radiation removes orbital energy, the separation decreases and the frequency increases, producing a chirp. The chirp mass is
 
-$$
-\mathcal{M}=\frac{(m_1m_2)^{3/5}}{(m_1+m_2)^{1/5}}.
-$$
+$$\mathcal{M}=\frac{(m_1m_2)^{3/5}}{(m_1+m_2)^{1/5}}.$$
 
 The example simulation export uses component masses of approximately 35.98 and 29.02 solar masses. The corresponding chirp mass is approximately 28.1 solar masses. The script `simulation/simulation_analysis.py` analyzes the exported waveform and frequency evolution. Its normalized waveform is not a calibrated prediction of the measured LIGO strain.
 
@@ -199,9 +193,7 @@ The duration is $N/f_s$ and the Fourier-bin spacing is $f_s/N$. Bin spacing is n
 
 Each frequency bin is normalized by the median power across eligible background STFT windows. The background excludes the central event region (±1.5 s) and the one-second boundary regions, accounting for the full duration of each STFT window. The displayed power ratio is
 
-$$
-10\log_{10}\left(\frac{P}{P_{\mathrm{med}}}\right).
-$$
+$$10\log_{10}\left(\frac{P}{P_{\mathrm{med}}}\right).$$
 
 This relative-power normalization differs from the PSD whitening used by the correlation module. Each detector is normalized independently.
 
@@ -215,15 +207,11 @@ The event window contains 492 samples (approximately 0.12 s). Background windows
 
 For paired samples $x_j$ and $y_j$, the similarity statistic is the absolute Pearson correlation coefficient:
 
-$$
-R=\left|\frac{\sum_j(x_j-\bar{x})(y_j-\bar{y})}{\sqrt{\sum_j(x_j-\bar{x})^2\sum_j(y_j-\bar{y})^2}}\right|.
-$$
+$$R=\left\vert{}\frac{\sum_j(x_j-\bar{x})(y_j-\bar{y})}{\sqrt{\sum_j(x_j-\bar{x})^2\sum_j(y_j-\bar{y})^2}}\right\vert{}.$$
 
 The absolute value accommodates either relative polarity. Let $B$ be the number of background windows and $k$ the number with $R$ at least as large as the event statistic. We report the observed exceedance fraction and the add-one rank statistic:
 
-$$
-\frac{k}{B},\qquad q=\frac{k+1}{B+1}.
-$$
+$$\frac{k}{B},\qquad q=\frac{k+1}{B+1}.$$
 
 The add-one statistic provides a nonzero descriptive comparison when no background window exceeds the event. It is not treated as a calibrated detection probability or a confidence bound. A Shapiro–Wilk test is also applied to the background correlation values as a diagnostic of normality; it is not needed to compute the rank statistic.
 
@@ -258,7 +246,7 @@ The workflow writes both plots to `results/figures/`. Each color scale represent
 ### Event versus background
 
 | Statistic | Value |
-| --- | ---: |
+| --- | --- |
 | Configured lag | −6.9 ms |
 | Applied lag | −6.84 ms |
 | Window duration | 0.12 s |
@@ -353,24 +341,26 @@ The table lists project roles and contributions. See the manuscript for the form
 | R. Jabrayilov (CE1) | Inspiral physics and synthetic analysis |
 | A. Sidorov (CE3) | Inter-detector statistical comparison |
 | I. Talibov (GE) | Dataset loading and detector comparison |
-| M. Quliyev (PE) | STFT and window-size comparison |
+| M. Guliyev (PE) | STFT and window-size comparison |
 | Y. Shekerov (CE2) | Spectral noise characterization, Butterworth filter design and passband comparison, whitening experiments, and validation with synthetic signals and Python tests |
-
-### CE2 — Data Sources, Technical References and AI Assistance
-
-**Data source:** The H1 and L1 gravitational-wave strain recordings were obtained from the GW150914 dataset published by the Gravitational Wave Open Science Center (GWOSC) [4]. The files were downloaded from a Zenodo mirror [10], which identifies GWOSC as the original source and provides matching MD5 checksums.
-
-**Technical references:** The GWOSC signal-processing tutorial [3] was used as a reference for understanding PSD, ASD, filtering and whitening. SciPy documentation was also consulted for Welch's method [7], Butterworth filter design [8] and forward-backward filtering with `sosfiltfilt` [9].
-
-**AI assistance:** ChatGPT (OpenAI) was used as a supplementary tool, particularly for understanding, implementing and debugging the Butterworth band-pass filtering process using second-order sections and forward-backward filtering. It also helped with understanding parts of the code and testing process. I ran the scripts, generated the plots, checked the numerical results and reviewed the outputs myself. AI assistance was partial and did not replace my own work.
 
 ## AI use disclosure
 
 Gemini was used for brainstorming and for generating new ideas for the project. ChatGPT was used to assist with the development of the black hole simulation.
-### Statistical Analysis (CE-3)
-- **Tools used:** Gemini
+### Aleksandr Sidorov (CE-3)
+- **Tools used:** Google Gemini
 - **Purpose:** Used to help structure and debug the Python statistical analysis code (`src/statistics.py`), write `pytest` unit tests (`tests/test_statistics.py`).
 - **Verification:** All statistical hypotheses, parameter settings ($\Delta \tau = -6.9\text{ ms}$, $0.12\text{ s}$ window, $35\text{--}350\text{ Hz}$ band), numerical outputs, and physical interpretations were independently checked and validated by the author.
+
+### Murad Guliyev (PE)
+- **Tools used:** Google Gemini
+- **Purpose:** Used to clarify time-frequency resolution trade-offs (256- vs. 1024-sample windows), debug the Python spectrogram script (`src/spectrogram.py`), write `pytest` unit tests (`tests/test_spectrogram.py`), and refine English wording for documentation and presentation slides.
+- **Verification:** All scripts, unit tests, spectrogram parameters ($35\text{--}350\text{ Hz}$ band, 90% overlap, $\pm 1.5\text{ s}$ exclusion buffer), and generated figures were executed locally and verified by the author.
+
+### Yusuf Shekerov (CE2)
+- **Tools used:** ChatGPT (OpenAI)
+- **Purpose:** Used as a supplementary tool for understanding, implementing, and debugging the Butterworth band-pass filtering process (second-order sections and forward-backward filtering), as well as understanding parts of the code and testing workflow.
+- **Verification:** All scripts were executed locally, and all generated plots, numerical outputs, and results were independently checked and reviewed by the author.
 
 ## References
 
