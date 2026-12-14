@@ -367,6 +367,11 @@ Gemini was used for brainstorming and for generating new ideas for the project. 
 - **Purpose:** Used as a supporting tool for the data-loading and detector-comparison modules (`src/load_data.py`, `src/compare_detectors.py`) to clarify gravitational-wave data concepts (strain, sampling rate, GPS time, GWOSC HDF5 structure, and MD5 checksums), draft and debug the data loader, `pytest` unit tests, and raw-strain plotting function, resolve Conda/Git/path issues, and refine English text for presentation slides and speech.
 - **Verification:** All code and tests were reviewed and executed locally by the author, with explanatory comments added and all generated plots and numerical outputs independently checked.
 
+### Ravan Jabrayilov (CE-1)
+- **Tools used:** Claude (Anthropic)
+- **Purpose:** Used for explaining the physics and my code, finding mistakes in my code (`src/simulation_analysis.py`, `tests/test_simulation_analysis.py`), checking my text and suggesting grammar corrections, and planning the slides. Claude gave me templates with blanks for code and sentences, and prepared two formula images for my part of the slides.
+- **Verification:** I wrote the code, test, plot, text and my part of the slides myself, based on Claude's templates. All scripts were executed locally, and all numerical values were checked against Abbott et al. (2016); Claude also confirmed them against the abstract.
+
 ## References
 
 1. Abbott, B. P., et al. (2016). [Observation of Gravitational Waves from a Binary Black Hole Merger](https://doi.org/10.1103/PhysRevLett.116.061102). *Physical Review Letters*, 116, 061102.
