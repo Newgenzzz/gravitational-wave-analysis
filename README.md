@@ -368,10 +368,6 @@ The CE2 analysis used the GWOSC H1 and L1 recordings [4], obtained from a Zenodo
 | Ilkin Talibov (GE) | Claude supported `src/load_data.py` and `simulation/compare_detectors.py`, including HDF5 and checksum checks, tests, raw-strain plotting, environment and path troubleshooting, and presentation wording. The GE disclosure also lists Gemini. Ilkin ran and checked the code, tests, plots, and results. |
 | Murad Guliyev (PE) | Gemini helped explain STFT resolution, debug the spectrogram code, draft spectrogram unit tests, and refine presentation and documentation wording. Murad checked the 256- and 1024-sample windows, the 35–350 Hz passband, 90% overlap, the ±1.5 s exclusion, and the plots. |
 
-### Ravan Jabrayilov (CE-1)
-- **Tools used:** Claude (Anthropic)
-- **Purpose:** Used for explaining the physics and my code, finding mistakes in my code (`src/simulation_analysis.py`, `tests/test_simulation_analysis.py`), checking my text and suggesting grammar corrections, and planning the slides. Claude gave me templates with blanks for code and sentences, and prepared two formula images for my part of the slides.
-- **Verification:** I wrote the code, test, plot, text and my part of the slides myself, based on Claude's templates. All scripts were executed locally, and all numerical values were checked against Abbott et al. (2016); Claude also confirmed them against the abstract.
 
 ## References
 
