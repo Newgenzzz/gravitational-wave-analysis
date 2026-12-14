@@ -146,7 +146,7 @@ We apply the Shapiro--Wilk test to the background values of $R$ using SciPy. The
 \subsection{Synthetic inspiral and noise characterization}
 The simulation parameters give a chirp mass of approximately $28.1\,M_\odot$. Equation~(\ref{eq:freq}) predicts that the decreasing separation produces an increasing gravitational-wave frequency, consistent with the inspiral trend investigated in the exported synthetic waveform. This is a qualitative physical illustration rather than a fitted mass estimate from the measured LIGO data.
 
-Table~\ref{tab:asd} presents median ASD values obtained in the verified noise-characterization experiment. Livingston has a slightly higher median ASD than Hanford within both reported bands. In a separate 20--300 Hz bandpass trial, the standard deviation of the calibrated H1 series decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$; for L1 it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$. These are whole-record amplitude statistics, not estimates of the signal-to-noise ratio. They show that much of the original variation lies outside the retained band.
+Table~\ref{tab:asd} presents median ASD values obtained in the verified noise-characterization experiment. Livingston has a slightly higher median ASD than Hanford within both reported frequency bands.
 \begin{table}[t]
 \caption{Median ASD from the 32-second records, in units of $10^{-24}$ strain/$\sqrt{\mathrm{Hz}}$. Values are from the verified analysis logs.}
 \label{tab:asd}
@@ -173,6 +173,12 @@ Figure~\ref{fig:sim} shows the synthetic waveform and frequency evolution.
   \Description{Synthetic waveform and its frequency evolution.}
   \label{fig:sim}
 \end{figure}
+
+\subsection{Band-pass filtering results}
+
+The filtering experiments compared two frequency bands: 20--300 Hz and 35--250 Hz. For the 20--300 Hz trial, the standard deviation of the calibrated H1 strain decreased from $2.20\times10^{-19}$ to $1.55\times10^{-21}$. For L1, it decreased from $2.34\times10^{-19}$ to $2.36\times10^{-21}$.
+
+These values describe the variation across the complete 32-second recordings. Their reduction indicates that the filter removed a substantial amount of out-of-band variation. However, standard deviation alone is not a measure of signal-to-noise ratio and does not independently demonstrate successful gravitational-wave detection.
 
 \subsection{Time-frequency representation}
 % REVIEW: use only regenerated spectrograms from the revised implementation;
@@ -252,7 +258,7 @@ The recorded run at this commit completed 11 scheduled workflow jobs and passed 
 Member / role & Contribution\\\midrule
 A. Habibzada & Conceptualization, project administration, interactive simulation development, software architecture, scientific workflow integration, reproducibility automation, software testing, validation and manuscript preparation\\
 R. Jabrayilov & Inspiral physics and synthetic analysis\\
-Y. Shekerov & Spectral noise analysis, filtering and whitening\\
+Y. Shakarov & Spectral noise analysis, filtering and whitening\\
 A. Sidorov & Inter-detector statistical comparison\\
 I. Talibov & Dataset loading and detector comparison\\
 M. Guliyev & STFT and window-size comparison\\\bottomrule
@@ -282,6 +288,13 @@ Gemini was used for brainstorming and for generating new ideas for the project. 
     \item \textbf{Tools used:} Claude (Anthropic).
     \item \textbf{Purpose:} Used as a supporting tool for the data-loading and detector-comparison modules (\texttt{src/load\_data.py}, \texttt{src/compare\_detectors.py}) to clarify gravitational-wave data concepts (strain, sampling rate, GPS time, GWOSC HDF5 structure, and MD5 checksums), draft and debug the data loader, \texttt{pytest} unit tests, and raw-strain plotting function, resolve Conda/Git/path issues, and refine English text for presentation slides and speech.
     \item \textbf{Verification:} All code and tests were reviewed and executed locally by the author, with explanatory comments added and all generated plots and numerical outputs independently checked.
+\end{itemize}
+
+\paragraph{Yusuf Shakarov (CE-2).}
+\begin{itemize}
+    \item \textbf{Tools used:} ChatGPT (OpenAI).
+    \item \textbf{Purpose:} Used as a supplementary tool to understand signal-processing concepts, including Welch's method, PSD, ASD, and Butterworth filtering; assist with implementing and debugging parts of the band-pass filtering code using second-order sections and \texttt{sosfiltfilt}; understand parts of the testing process; interpret numerical results and generated plots; and improve English wording for documentation and presentation slides.
+    \item \textbf{Verification:} All scripts and tests were run on the author's computer. The generated plots and numerical results were inspected and reviewed by the author. AI assistance was partial and did not replace the author's own work or responsibility for checking the implementation and results.
 \end{itemize}
 
 \begin{thebibliography}{9}
